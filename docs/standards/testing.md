@@ -1,0 +1,149 @@
+# Testing — Go
+
+## Names
+
+A test's name is its specification: the behavior, in `MixedCaps`, not the function it
+calls. Subtest names are plain sentences.
+
+- **Good:** `TestAnswersUnavailableWhenTheSourceIsStale`,
+  `t.Run("a ring whose last position differs from its first is rejected", …)`
+- **Bad:** `TestValidate`, `TestHandler_Success`, `TestSearch2`
+
+## Shape
+
+- **One behavior per test.** Several assertions are fine when they all check it.
+- **A table is one behavior over several inputs.** Name every case as a specification,
+  and keep branches out of the loop; a case that needs one is another behavior. One row,
+  or two small cases with little setup, are plain tests. Validation is where tables pay:
+  one table of geometry that must be rejected, another of geometry that must be accepted.
+- **Share setup through builder functions** that register their own teardown with
+  `t.Cleanup`. If a test can't be read without opening three builders, inline some.
+- **Use a `testify/suite` when tests share expensive setup and teardown**, like a
+  migrated database schema. `SetupSuite` builds only what no test changes, `SetupTest`
+  rebuilds the rest, and assertions go through `s.Require()`.
+- **Keep tests independent.** None relies on another's state or order, and none writes
+  to a package-level variable.
+- **Keep each test to a few milliseconds**, most under 10 ms. A slower one is a signal:
+  either the test is slow or, worse, the code it tests is.
+- **Test a size limit by lowering it,** not by building an input that big.
+- **Search before you add.** Update the test that already covers a behavior, and delete
+  tests for behavior that's gone.
+
+## Black-Box by Default
+
+Test what a caller can see: exported functions, HTTP requests, a source adapter against a
+test server. A test that breaks when a refactor keeps the behavior is testing implementation.
+
+Test files use the external test package (`package foo_test`). When a black-box test
+can't reach something:
+
+1. Assert the behavior instead; the test rarely needs the identifier.
+2. Export it. Under `internal/` and in `package main`, an export promises nothing to
+   outsiders; in a package other modules import, prefer step 1.
+3. Give it a package of its own, when reaching it takes more than an export.
+4. Write a white-box test, as a last resort, and say why in the file.
+
+Don't use `export_test.go`. Name a local for its role, not its package:
+`foo := foo.New()` shadows the package for the rest of the function.
+
+## What to Test
+
+- **Cover** domain rules (geometry, vertical limits, time, freshness), validation and
+  trust boundaries, and failure modes.
+- **Name the bug each test catches.** Before adding a test or a table row, name a change
+  to the code that would fail it and no other test. If there isn't one, because the code
+  treats the input like another case or never reads what the test varies, leave it out.
+- **Prove unknown is never empty.** Every path that can answer "no airspace here" has a
+  test showing it answers with an error instead when its source is stale or has never
+  loaded, or the query leaves the data's coverage.
+- **Test a behavior once, at the layer that owns it.** Don't re-test through a handler
+  what the function's own tests already prove.
+- **Fuzz every decoder of untrusted input,** source data included. A crash the fuzzer
+  finds becomes a regular test.
+- **Don't test** the standard library or other libraries, generated code, or a thin
+  wrapper around an I/O boundary that only delegates to a library. An unexported helper
+  that serves one caller is covered through that caller.
+
+## The Unit Tests Are the Cover
+
+- **Every behavior is driven by a unit test.** No integration run, external suite, or
+  manual check is an acceptable sole cover.
+- **If removing or altering code fails no unit test,** the code is dead (delete it) or
+  a test is missing. There is no third reading.
+- **Probe only by removing or altering existing code:** disable a check, swap a route,
+  break a struct tag the encoder relies on, misspell an enum constant. "No test fails
+  if I add X" proves nothing; tests specify what the code does, not all it must never do.
+- **A surviving mutant in domain logic is a missing test** (`make mutate`). Test
+  coverage is a byproduct, never a target.
+- **A characterization test for moved code** may pass at once, but only after you've
+  watched it fail by breaking the behavior it guards.
+
+## Fixtures
+
+- **A fixture is a function that returns a fresh value,** never a package-level variable.
+- **Give each fixture a role a reader recognizes,** like a stadium TFR or a restricted
+  area with a weekday schedule, and name it for that role, not its contents. Keep the
+  set small.
+- **Build an edge case by changing one field of a fixture,** so the difference is the
+  test's subject.
+- **Make times relative to now** (a TFR taking effect in an hour), never fixed dates
+  that rot.
+
+## Assertions
+
+- **Use testify's `require`**, with the most specific assertion (`require.ErrorIs`,
+  `require.Len`, `require.JSONEq`, `require.InDelta`), in `(t, expected, actual)` order.
+- **Use `assert` only off the test goroutine**, such as inside an `httptest` handler.
+  `require` stops the test, which is only legal on the test's own goroutine.
+- **Assert an exact value when the value is the behavior**, and only the shape of a
+  generated one, like an ID or an `ETag`.
+- **Assert a coordinate or a converted vertical limit within a named tolerance.** The
+  tolerance is part of the specification.
+- **Assert the message of an error we wrote** with `require.EqualError`, or our part of
+  a wrapped one with `require.ErrorContains`. Check an error from elsewhere by identity
+  (`require.ErrorIs`, `require.ErrorAs`).
+- **An assertion helper calls `t.Helper()` first.**
+
+## Test Doubles
+
+In order of preference:
+
+1. A real in-memory implementation, asserting on the state it ends up in. An in-memory
+   store is production code, not test support.
+2. A stub: a struct with one function field per method, set in the test.
+3. `testify/mock`, only to verify a sequence of calls, with a comment saying why. Its
+   string method names break silently on a rename.
+
+Fake the interface the consumer defines, with only the methods it calls. Never
+substitute the code under test.
+
+## Time, HTTP and Context
+
+- **Run time-dependent tests in `testing/synctest`.** Where a bubble can't hold real
+  I/O, inject a `func() time.Time`. Never sleep outside a bubble, and never assert
+  against the wall clock.
+- **Never touch the real network.** Play a source with `httptest.NewServer` (closed with
+  `t.Cleanup`), test a handler with `httptest.NewRecorder`, and fail a transport with an
+  `http.RoundTripper` that returns an error.
+- **Inside `t.Cleanup`, use `context.Background()`.** `t.Context()` is already cancelled
+  when cleanup runs.
+- **Don't call `t.Parallel()` in a test that swaps a process-wide global,** like the
+  default logger or the tracer provider.
+
+## HTTP Tests
+
+- **Logic:** call the handler, or better the transport-free function under it, and
+  assert the status, the body, and any message we wrote. No router, no server.
+- **Wiring:** register the routes and assert which handler each method and path
+  resolves to, without running it. A wiring test never asserts a status or a body; those
+  belong to the handler's tests.
+
+## Test Support
+
+Look in the packages ending in `test` before writing a helper. Support for package
+`foo` goes in `footest`; support many packages share gets a package named for its
+subject, still ending in `test`. Nothing only tests use goes in a production package.
+
+`.gremlins.yaml` excludes every path containing `test/` from mutation, so the suffix
+matters both ways: a support package without it gets mutated, and a production package
+with it escapes mutation testing.

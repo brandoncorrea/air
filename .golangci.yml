@@ -1,0 +1,57 @@
+version: "2"
+linters:
+  enable:
+    - containedctx
+    - contextcheck
+    - depguard
+    - errorlint
+    - gochecknoglobals
+    - gochecknoinits
+    - gocyclo
+    - ireturn
+    - modernize
+    - revive
+    - sloglint
+    - unparam
+  settings:
+    depguard:
+      rules:
+        main:
+          deny:
+            - pkg: "encoding/json$"
+              desc: use encoding/json/v2
+            - pkg: "log$"
+              desc: use log/slog
+    errcheck:
+      check-blank: true
+      exclude-functions:
+        # Nothing actionable once the status and headers are already committed
+        - "(net/http.ResponseWriter).Write"
+    gocyclo:
+      min-complexity: 10
+    revive:
+      rules:
+        - name: early-return
+        - name: flag-parameter
+        - name: indent-error-flow
+        - name: max-control-nesting
+          arguments: [2]
+    sloglint:
+      static-msg: true
+    staticcheck:
+      checks: ["all", "-ST1000", "-ST1016", "-ST1020", "-ST1021", "-ST1022"]
+    unparam:
+      check-exported: true
+  exclusions:
+    presets:
+      - std-error-handling
+formatters:
+  enable:
+    - gci
+    - gofmt
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule

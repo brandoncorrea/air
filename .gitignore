@@ -1,0 +1,16 @@
+# Coverage, profiling and mutation output
+*.out
+coverage.html
+gremlins.json
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# VSCode
+.vscode/*
+!.vscode/extensions.json
+
+# Agents
+.claude/settings.local.json

@@ -3,32 +3,61 @@
 An open-source service that serves airspace. Clients decide where aircraft
 may fly from what this service returns, so a wrong answer is a safety failure.
 
+## Who Does What
+
+- **The owner** decides what the service answers, through acceptance scenarios written
+  with an agent (`.claude/skills/acceptance/SKILL.md`) and rulings in `DECISIONS.md`.
+  They are hands-off on implementation.
+- **The orchestrator,** the main Claude Code session, files beads, dispatches them,
+  relays reviews, merges, closes beads and reports to the owner
+  (`docs/orchestration.md`).
+- **Test-author agents** write the steps for approved scenarios
+  (`docs/briefs/test-author.md`).
+- **Implementing agents** take one bead each (`docs/briefs/implementer.md`).
+- **Reviewing agents** review every pull request (`docs/review-protocol.md`).
+
+Agents commit, push, merge and close beads only as their role says.
+
+## What Takes Precedence
+
+When sources disagree, the higher one wins:
+
+1. The Safety Rules below
+2. Approved scenarios in `acceptance/`
+3. Owner rulings in `DECISIONS.md`
+4. The bead
+5. Agent judgment calls in `DECISIONS.md`
+
+When none of them settles a question, choose the answer that fails safe, an error over
+an answer that might be wrong, and log it in `DECISIONS.md`. If it changes what a client
+is told about airspace, also note it on your bead so it reaches the owner.
+
 ## Cardinal Rules
 
-1. **One task at a time.** Do the task you were given, in small steps, and refactor
-   only what it touches. Note anything else you find for the handoff rather than
-   fixing it.
+1. **One bead at a time.** Do the bead you were given, in small steps, and refactor
+   only what it touches. File anything else you find as a bead
+   (`bd create "..." --deps discovered-from:<id>`) rather than fixing it.
 2. **Test first.** Start every behavior change, and every bug fix, with a test you've
    watched fail; for code that already works, break it briefly to see the test fail.
-   Make it pass with the simplest change, then refactor while green. Write only tests
-   that catch a bug no other test would (acceptance scenarios have their own rule in
-   `docs/standards/testing.md`), and never skip, delete, loosen or retry a failing or
-   flaky test to get green: fix the cause, and say what it was at handoff.
+   Make it pass with the simplest change, refactor while green, then commit, before the
+   next cycle starts. Write only tests that catch a bug no other test would (acceptance
+   scenarios have their own rule in `docs/standards/testing.md`), and never skip,
+   delete, loosen or retry a failing or flaky test to get green: fix the cause, and say
+   what it was at handoff.
 3. **Keep it simple.** Extract duplication only at its third copy. Make a value
    configurable only when it has to vary, and give the setting a safe default. Add no
    handling for a condition no code path can reach (a test that injects it doesn't
    count), and no code that only quiets a linter.
 4. **Craft every change; working isn't done.** Write code that reads well: names that
    say what things are, functions that do one thing, no dead or commented-out code.
-   Then polish before handoff: reread your diff as I will, and finish what it touches,
-   from edge cases to error messages. Polish what you built; don't add to it.
+   Then polish before handoff: reread your diff as its reviewer will, and finish what it
+   touches, from edge cases to error messages. Polish what you built; don't add to it.
 5. **Be terse.** Comment only a non-obvious why (usually a warning against a plausible
    wrong edit), the specification a line implements, or a TODO, in one line where one
    will do. Don't create docs, READMEs, or summary files unless asked, but fix any doc
    your change makes wrong. Keep handoffs and commit messages brief.
-6. **I make every commit.** Never commit, push, or sync. Leave your changes uncommitted
-   and hand off: what changed, the checks you ran, anything out of scope, and the
-   commits you suggest.
+6. **Report plainly.** Say what you verified and how, and what you couldn't verify. A
+   failing check reported is fine; a failing check hidden is not.
 
 ## Safety Rules
 
@@ -43,12 +72,43 @@ A change that breaks one of these isn't done:
 - **The service sets the fields it owns:** IDs, versions, timestamps and provenance. A
   request never does.
 
+## Rules for Implementing Agents
+
+1. **Your own branch.** Work in your worktree on a branch named
+   `<bead-id>-<short-slug>`. Never commit to `master`.
+2. **Protected paths.** Don't edit the Safety Rules, the owner rulings in
+   `DECISIONS.md`, or anything in `acceptance/` except to remove from
+   `acceptance/pending` the scenarios your bead makes pass. If one looks wrong or can't
+   be satisfied, stop: say why on the bead (`bd note <id> "..."`), set it blocked
+   (`bd update <id> --status blocked`), and report.
+3. **Find before you write.** Search for code that already does the job (`go doc`,
+   `rg`) before adding any. Duplicates fail review.
+4. **Done means checked,** in this order:
+   - `make check` passes.
+   - `make mutate` leaves no survivor in your change that isn't killed or justified in
+     the pull request. A survivor in domain logic is never justified.
+   - The branch is pushed, a pull request is open (`gh pr create`), and CI is green.
+   - The bead is `in_review`, with the pull request's URL noted on it.
+
+   Don't merge, and don't close the bead. A reviewer comes next: answer every finding by
+   fixing it or rebutting it.
+5. **Log judgment calls** in `DECISIONS.md`, in the same pull request.
+6. **Read current docs before using a library API,** through Context7 or the official
+   docs. Versions here are newer than your training data.
+7. **Ask before adding anything heavy the bead doesn't name,** like a database, a
+   framework or a geometry library. Asking means stop and report.
+8. **Never commit secrets,** certificates or private keys.
+9. **No way round dependency safety.** Never turn off the checksum database
+   (`GOSUMDB=off`, `GONOSUMDB`), allow insecure fetches (`GOINSECURE`), or point a module
+   elsewhere with `replace`. If a module needs one, stop and report.
+
 ## Standards
 
 `docs/standards/` holds the detail behind these rules. Read what applies before you start:
 
 | Read | Before |
 |---|---|
+| `DECISIONS.md` | Your first change |
 | `docs/standards/testing.md` | Writing tests |
 | `docs/standards/clean-code.md` | Writing or reviewing code |
 | `docs/standards/airspace-data.md` | Touching geometry, vertical limits, time, a source, or anything that reads or writes GeoJSON |
@@ -56,6 +116,7 @@ A change that breaks one of these isn't done:
 | `docs/standards/performance.md` | Adding a request, a query, an index, a cache, or a source fetch or load |
 | `docs/GLOSSARY.md` | Naming anything |
 | `docs/standards/documentation.md` | Writing a doc, a comment, or a commit message |
+| `docs/review-protocol.md` | Opening or reviewing a pull request |
 
 ## Commands
 
@@ -64,7 +125,7 @@ Each check prints little unless something fails, so go by the exit code.
 ```bash
 go test -race ./<pkg> -run 'TestName'                           # while red and green
 golangci-lint fmt && golangci-lint run && go test -race ./...   # after every change
-make check                                                      # before handoff
+make check                                                      # before you push
 ```
 
 When a standard or skill calls for them:
@@ -77,3 +138,9 @@ go test ./<pkg> -run '^$' -fuzz FuzzName -fuzztime 30s    # fuzz one target
 Run `go mod tidy` after changing dependencies. Learn an API with
 `go doc ./<pkg> [Symbol]` and a package's imports with `go list -deps ./<pkg>` before
 opening files.
+
+## Issue Tracking
+
+Beads (`bd`), issue prefix `air`. `bd prime` prints the command reference. Use `bd` for
+all task tracking. Pass `--actor <role>` (`impl-air-12`, `review-air-12`) so the history
+shows who did what. A TODO carries a bead id: `// TODO(air-42): ...`.

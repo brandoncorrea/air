@@ -87,9 +87,14 @@ and add to. `behave` runs them over HTTP against a running service, apart from `
   in `CLAUDE.md`. Its behavior still has a unit test, and the reviewer checks that.
 - **Write scenarios declaratively, in the glossary's words.** Routes and JSON belong in
   step definitions, which stay short. Head a scenario file `Ability:`, not `Feature:`.
+- **Begin each scenario's name with a permanent id,** `<AREA>-<number>` (`COVERAGE-1`).
+  Never renumber or reuse one.
 - **Tag `@any-host` a scenario that needs only a host.** Any other scenario needs a target
   the suite starts and feeds from recordings.
 - **Never skip, or filter beyond `@any-host`.** A run of zero scenarios fails.
+- **A scenario whose behavior isn't built waits in `acceptance/pending`.** It still runs
+  and must fail, so a run fails when one passes; the change that makes it pass removes
+  its id.
 - **A `503` scenario also asserts which source caused it,** so a request with no recording
   can't pass it.
 - **Every assertion carries a message a reader can act on:** "R-2508's floor: expected

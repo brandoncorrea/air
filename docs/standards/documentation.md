@@ -48,6 +48,7 @@ comments, API descriptions, commit messages and handoffs alike.
   - A word's meaning: `docs/GLOSSARY.md`.
   - Setup and configuration: `README.md`.
   - Why a change was made: its commit message.
+  - A judgment call or an owner's ruling: `DECISIONS.md`.
 - **Link a new doc from the Standards table in `CLAUDE.md`,** with when to read it. A
   doc nobody finds is dead.
 
@@ -60,7 +61,9 @@ comments, API descriptions, commit messages and handoffs alike.
 
 ## Commits and Handoffs
 
-- **Suggest one commit per logical change,** with the tests that cover it.
+- **Commit each test cycle as it completes,** with the test that drove it. A pull
+  request is squash-merged, so its title, led by the bead id, is the subject `master`
+  keeps.
 - **A subject names the change in the glossary's words:** "Answer 503 when a source is
   stale", not "Update the handler".
 - **A commit body carries only a why** that the subject can't.

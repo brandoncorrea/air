@@ -11,8 +11,9 @@ may fly from what this service returns, so a wrong answer is a safety failure.
 2. **Test first.** Start every behavior change, and every bug fix, with a test you've
    watched fail; for code that already works, break it briefly to see the test fail.
    Make it pass with the simplest change, then refactor while green. Write only tests
-   that catch a bug no other test would, and never skip, delete, loosen or retry a
-   failing or flaky test to get green: fix the cause, and say what it was at handoff.
+   that catch a bug no other test would (acceptance scenarios have their own rule in
+   `docs/standards/testing.md`), and never skip, delete, loosen or retry a failing or
+   flaky test to get green: fix the cause, and say what it was at handoff.
 3. **Keep it simple.** Extract duplication only at its third copy. Make a value
    configurable only when it has to vary, and give the setting a safe default. Add no
    handling for a condition no code path can reach (a test that injects it doesn't

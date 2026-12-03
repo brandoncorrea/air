@@ -87,6 +87,7 @@ A client plans a flight on an empty FeatureCollection.
   it, the edition or effective date, and when we loaded it.
 - **Every source has a named maximum age,** set by how often it changes. A 28-day NASR
   edition and a TFR feed need different ones; past it, the source's data is stale.
+  Configuration may shorten a maximum age, never lengthen it.
 - **No cache outlives the data.** `Cache-Control` and internal caches expire no later
   than the data could change, and a TFR can change at any minute.
 

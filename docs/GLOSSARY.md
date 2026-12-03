@@ -36,7 +36,7 @@ updates the list.
 
 | Word | Means only | Not |
 |---|---|---|
-| **feature** | A GeoJSON `Feature` object (§3.2) | A capability of the product (say "capability" or "behavior") |
+| **feature** | A GeoJSON `Feature` object (§3.2) | A capability of the product (say "capability" or "behavior"); a Gherkin `.feature` file or `Feature:` keyword |
 | **geometry** | A GeoJSON geometry object (§3.1) | A whole feature; its vertical limits |
 | **position** | `[longitude, latitude]`, in that order (§3.1.1) | A latitude-longitude pair |
 | **linear ring** | A closed run of four or more positions whose first and last are identical (§3.1.6) | Any closed shape |
@@ -51,6 +51,13 @@ updates the list.
 | **provenance** | Where an airspace's data came from: its source, the source's identifier for it, the edition or effective date, and when we loaded it | A field a caller sets |
 | **stale** | Older than its source's maximum age | Old but inside its published cycle |
 | **coverage** | The region a source describes completely | Test coverage (say "test coverage") |
+
+## Acceptance Tests
+
+| Word | Means only | Not |
+|---|---|---|
+| **scenario** | A Gherkin scenario: one claim the acceptance suite checks | A Go test |
+| **scenario file** | A Gherkin `.feature` file, which holds scenarios | A GeoJSON feature |
 
 ## The UTM (ASTM F3548-21)
 

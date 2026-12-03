@@ -78,6 +78,32 @@ Don't use `export_test.go`. Name a local for its role, not its package:
 - **A characterization test for moved code** may pass at once, but only after you've
   watched it fail by breaking the behavior it guards.
 
+## Acceptance Tests
+
+Gherkin scenarios are a specification that anyone with some technical background can read
+and add to. `behave` runs them over HTTP against a running service, apart from `make check`.
+
+- **A scenario makes a claim a person can check** against a public source or a safety rule
+  in `CLAUDE.md`. Its behavior still has a unit test, and the reviewer checks that.
+- **Write scenarios declaratively, in the glossary's words.** Routes and JSON belong in
+  step definitions, which stay short. Head a scenario file `Ability:`, not `Feature:`.
+- **Tag `@any-host` a scenario that needs only a host.** Any other scenario needs a target
+  the suite starts and feeds from recordings.
+- **Never skip, or filter beyond `@any-host`.** A run of zero scenarios fails.
+- **A `503` scenario also asserts which source caused it,** so a request with no recording
+  can't pass it.
+- **Every assertion carries a message a reader can act on:** "R-2508's floor: expected
+  20,000 ft MSL, got 18,000 ft MSL".
+- **Watch a new scenario or step fail first.**
+
+The rest of this standard holds, except that a scenario:
+
+- may repeat a behavior a unit test proves, and may take longer than 10 ms;
+- may poll with a bound, but never sleeps without one;
+- reads recordings from files, not fixture functions, with dates relative to now;
+- reaches the real network only when the operator names a host or runs `make record`;
+- isn't bound by rules specific to Go, like testify, `synctest` and package names.
+
 ## Fixtures
 
 - **A fixture is a function that returns a fresh value,** never a package-level variable.

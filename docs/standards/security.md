@@ -56,6 +56,7 @@ supplies everything else, including IDs, versions, timestamps and provenance.
 - **Build a URL from a configured base URL with `net/url`.** Follow a URL found in a
   source's data only after checking its scheme and host against the configuration, and
   never follow a redirect off that host.
+- **A source's base URL is `https`,** or `http` on loopback.
 - **Verify TLS,** and a published checksum or signature when the source offers one.
 - **Give every call a timeout and the caller's `ctx`.**
 
@@ -107,4 +108,5 @@ When the API adopts a specification, its error shapes and status codes win. Othe
 
 - **`go tool govulncheck ./...` reports nothing reachable.**
 - **Commit `go.sum`.** `go mod verify` passes, and `go mod tidy` leaves no diff.
+- **Commit `acceptance/uv.lock`,** and `pip-audit` reports nothing.
 - **Keep secrets in the environment,** never in source code; `.env` stays out of git.

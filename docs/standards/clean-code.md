@@ -57,6 +57,7 @@
 - **Enum values** come from their typed constants, never string literals: GeoJSON's
   `"Polygon"`, a reference's `"MSL"`. Name any other unexplained number or string as a
   constant: `metersPerFoot`, not `0.3048`.
+- **Acceptance scenarios** run through `behave`, and Python appears nowhere else.
 - **The first time something can be done two ways,** like an HTTP client, a retry, or a
   response writer, choose one and add it here.
 

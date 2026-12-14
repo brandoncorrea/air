@@ -24,7 +24,7 @@ When sources disagree, the higher one wins:
 
 1. The Safety Rules below
 2. Approved scenarios in `acceptance/`
-3. Owner rulings in `DECISIONS.md`
+3. Owner rulings in `DECISIONS.md`, and what the orchestrator decided for the owner there
 4. The bead
 5. Agent judgment calls in `DECISIONS.md`
 

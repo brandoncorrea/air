@@ -88,4 +88,9 @@ At the end of each epic:
 - Deadlocked reviews that turn on what the service answers.
 - Anything needing their accounts, money or credentials, like access to an FAA API.
 
+A question for the owner whose answer is obvious, by the bar in `DECISIONS.md`,
+"Decided for the Owner", you decide on their behalf (R3). Record it there as the next
+`P<n>` and tell them in your next report. Nothing that changes what a client is told
+about airspace meets that bar.
+
 Everything else is decided here and logged in `DECISIONS.md`.

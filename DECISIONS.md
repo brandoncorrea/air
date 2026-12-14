@@ -128,6 +128,15 @@ clj-mutate and crap4clj, the owner: "Ok, we'll stick to the current stack".
 Consequence: R9 and R12's stack stand. Code the UI and air share is the API contract
 only, as TypeScript types generated from air-ja0.1's OpenAPI document.
 
+**R14. `.claude/settings.json` changes only with the owner's approval.** Asked whether
+the protected-paths check should guard it, the owner: "Settings json can [be] modified
+with my approval".
+Consequence: the file sets how every session in the checkout and its worktrees runs.
+A branch may change it only when its bead is labelled `settings-change`, a label the
+orchestrator adds only after the owner approves that bead's change, quoting the approval
+on the bead. The protected-paths check refuses the file, under any name this Mac takes
+for it, when the bead lacks that label.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

@@ -61,8 +61,9 @@ next on the `master` the last one made.
      It refuses a change to `.claude/settings.json` unless the bead is labelled
      `settings-change` (R14). Whatever the labels, it refuses another name for that
      file, anything but one plain file in its place, and any change to
-     `.claude/settings.local.json`, and a head whose tree holds more than one entry at one
-     path, which `git fsck` reports. Through `go run`, any code but 0 shows as
+     `.claude/settings.local.json`, and any object the branch adds that `git fsck`'s
+     strict checks reject, like a tree holding a path twice or its entries out of Git's
+     order. Through `go run`, any code but 0 shows as
      `exit status <code>`;
    - each gate it lists is one the bead names or plainly calls for, like a make target
      or a workflow;

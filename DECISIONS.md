@@ -164,3 +164,13 @@ its epics are the nearest thing.
 Why: one run per merge is the least GitHub compute that still checks every merge on a
 clean Linux machine. It also takes the merge's mutation run off this machine, where
 harvest found timed runs queued for hours behind one lock.
+
+### 2026-12-14 — orchestrator
+
+**J6. Every git directory under the checkout commits as GitHub's private address.**
+Dolt pushes the beads from its own cache repository, which reads only the global git
+identity, so on 2026-12-14 the first beads push put the owner's personal email on
+GitHub (R10). A global `includeIf "gitdir:<checkout>/"` now points every git directory
+under the checkout, Dolt's cache and the worktrees included, at
+`.git/identity.gitconfig`, which sets the noreply address. A new machine needs it before
+its first `bd dolt push`: check with `git -C <a worktree> config user.email`.

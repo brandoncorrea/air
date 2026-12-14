@@ -15,6 +15,9 @@ type Change struct {
 	Paths []string
 	// Pending is acceptance/pending where the branch left master and at its head.
 	Pending Versions
+	// SettingsReplaced reports that the head holds, at exactly .claude/settings.json,
+	// anything but one regular file: a symlink, say, or a second entry.
+	SettingsReplaced bool
 }
 
 // Versions are a file where the branch left master and at its head.
@@ -34,6 +37,16 @@ const acceptanceFolder = "acceptance"
 
 // acceptanceChange labels a bead that may change acceptance/.
 const acceptanceChange = "acceptance-change"
+
+// The settings files say how every Claude Code session in the checkout and its worktrees
+// runs. The personal one outranks the shared one, and .gitignore keeps it out.
+const (
+	sharedSettings   = ".claude/settings.json"
+	personalSettings = ".claude/settings.local.json"
+)
+
+// settingsChange labels a bead whose change to sharedSettings the owner approved (R14).
+const settingsChange = "settings-change"
 
 // processDocs are the files and folders of ProcessDoc: the orchestrator's process docs
 // docs/review-protocol.md names, apart from CLAUDE.md and DECISIONS.md (O1).
@@ -81,6 +94,10 @@ func reasonToRefuse(path string, change Change, labels []string) (Reason, bool) 
 	switch {
 	case isAtAny(folded, processDocs()):
 		return ProcessDoc, true
+	case isAt(folded, personalSettings):
+		return PersonalSettings, true
+	case isAt(folded, sharedSettings):
+		return reasonToRefuseSharedSettings(path, change, labels)
 	case isInPlaceOfAProtectedFolder(folded):
 		return InPlaceOfAFolder, true
 	case isAnotherNameForRules(path, folded):
@@ -89,6 +106,16 @@ func reasonToRefuse(path string, change Change, labels []string) (Reason, bool) 
 		return ScenarioFile, true
 	case isAt(folded, acceptanceFolder):
 		return reasonToRefuseUnderAcceptance(path, change, labels)
+	}
+	return "", false
+}
+
+func reasonToRefuseSharedSettings(path string, change Change, labels []string) (Reason, bool) {
+	switch {
+	case path != sharedSettings || change.SettingsReplaced:
+		return NotTheSharedSettings, true
+	case !slices.Contains(labels, settingsChange):
+		return SharedSettings, true
 	}
 	return "", false
 }

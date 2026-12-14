@@ -41,10 +41,23 @@ func Read(ctx context.Context, base, head string) (Change, error) {
 	if err != nil {
 		return Change{}, err
 	}
+	// --full-tree: the path is from the repository's root, whatever folder this runs in.
+	settings, err := git(ctx, "ls-tree", "--full-tree", "-z", headCommit, "--", sharedSettings)
+	if err != nil {
+		return Change{}, err
+	}
 	return Change{
-		Paths:   strings.FieldsFunc(names, func(r rune) bool { return r == 0 }),
-		Pending: Versions{Before: before, After: after},
+		SettingsReplaced: isNotOneRegularFile(settings),
+		Paths:            strings.FieldsFunc(names, func(r rune) bool { return r == 0 }),
+		Pending:          Versions{Before: before, After: after},
 	}, nil
+}
+
+// isNotOneRegularFile reports whether git ls-tree -z lists, at one path, anything but
+// nothing or one regular file. A tree can hold a path twice, and a merge keeps the last.
+func isNotOneRegularFile(listing string) bool {
+	entries := strings.Count(listing, "\x00")
+	return entries > 1 || entries == 1 && !strings.HasPrefix(listing, regularFile)
 }
 
 // commitOf resolves a revision to its commit's id once, so every later read sees the same

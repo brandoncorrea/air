@@ -26,6 +26,10 @@ type Reason string
 const (
 	ProcessDoc Reason = "a process doc, which only the orchestrator changes, on master"
 	Acceptance Reason = "under acceptance/, which needs the acceptance-change label"
+	// R14: the owner approves each change.
+	SharedSettings       Reason = "the shared settings, which need the settings-change label"
+	NotTheSharedSettings Reason = "another name for .claude/settings.json, or not one plain file in its place"
+	PersonalSettings     Reason = "the personal settings, which no branch carries"
 	// R2: only the owner's acceptance session writes scenario files.
 	ScenarioFile          Reason = "a scenario file, which only the owner's acceptance session changes"
 	RulesUnderAnotherName Reason = "a name this Mac takes for CLAUDE.md or DECISIONS.md"

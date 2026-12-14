@@ -1,23 +1,23 @@
 # Brief: Test-Author Agent
 
-The orchestrator's prompt gave you a `steps` bead, a worktree path and a branch name.
-You write the steps that let the bead's scenarios run, so each fails for the right
+The mayor's prompt gave you a `steps` bead, a worktree path, a branch name, the bead's
+mailbox and a scratch directory. You run as the background session `steps-<bead>`. You
+write the steps that let the bead's scenarios run, so each fails for the right
 reason until its behavior exists. You never change a scenario. Everything in
 `docs/briefs/implementer.md` applies to you, except where this file differs.
 
 ## What You May Change
 
 - Anything in `acceptance/` except scenario files. From `acceptance/pending`, only
-  remove a scenario that already passes. The orchestrator labels your pull request
-  `acceptance-change` so it may.
+  remove a scenario that already passes. The mayor labels your bead
+  `acceptance-change` so you may.
 - Outside `acceptance/`, only what running the suite needs, like a `Makefile` target.
 
 ## Before You Write Anything
 
 1. Read `CLAUDE.md`, `DECISIONS.md`, `docs/GLOSSARY.md`, and the Acceptance Tests
    section of `docs/standards/testing.md`.
-2. Read and claim your bead: `bd show <bead>`, then
-   `bd update <bead> --claim --actor steps-<bead>`.
+2. Read your bead: `bd show <bead>`. The mayor claimed it for you when it started you.
 3. Read every scenario the bead names, and list the steps that exist
    (`acceptance/README.md` says how).
 4. If a scenario can't be stepped without changing its words, or needs a route or field
@@ -41,5 +41,11 @@ In this order, then finish as the implementer's brief says:
 - `make check` passes, and so do `pip-audit` and `uv lock --check`.
 - The acceptance suite runs every scenario, and each of yours fails unless its behavior
   already exists.
-- The pull request lists each scenario with the failure it shows today, or says it
+- The handover lists each scenario with the failure it shows today, or says it
   passes.
+
+## Resuming a Bead
+
+As the implementer's brief says. Then run the acceptance suite before you write a step:
+which scenarios fail on an undefined step, and which on missing behavior, tells you
+where the last agent stopped.

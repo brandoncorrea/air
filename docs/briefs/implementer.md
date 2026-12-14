@@ -1,8 +1,9 @@
 # Brief: Implementing Agent
 
-The orchestrator's prompt gave you a bead id, a worktree path and a branch name. This
-file is the rest of your instructions. `CLAUDE.md` holds the rules; this is the
-procedure.
+The mayor's prompt gave you a bead id, a worktree path and a branch name, the bead's
+mailbox (`docs/mail.md`) and a scratch directory outside the repository. You run as the
+background session `impl-<bead>`. This file is the rest of your instructions.
+`CLAUDE.md` holds the rules; this is the procedure.
 
 ## Where You Work
 
@@ -12,12 +13,17 @@ procedure.
   in them.
 - Anything you configure (lint, tests, mutation runs) must ignore `.worktrees/` and
   `.claude/`.
+- Never push your branch, and never use `git stash`: every worktree shares one stash
+  list.
+- Files that don't belong in the repository go in your scratch directory.
+- Run a command that takes more than a few minutes, like `make mutate`, with the Bash
+  tool's `run_in_background`, its output in a log in your scratch directory, and wait
+  for its completion notice. Never end a command with `&`, and never poll with `sleep`.
 
 ## Before You Write Anything
 
 1. Read `CLAUDE.md`, `DECISIONS.md`, and the standards its table names for your work.
-2. Read your bead: `bd show <bead>`. Then claim it:
-   `bd update <bead> --claim --actor impl-<bead>`.
+2. Read your bead: `bd show <bead>`. The mayor claimed it for you when it started you.
 3. Read every scenario the bead names, and run it to see how it fails today.
 4. If the bead is unclear, contradicts a scenario or a ruling, or cannot be done without
    editing a protected path, stop and follow the protected-paths rule in `CLAUDE.md`.
@@ -32,43 +38,79 @@ procedure.
   came first.
 - When a scenario your bead names passes, remove its id from `acceptance/pending` in
   that cycle's commit.
-- Write repo-relative paths in commit messages, comments and pull requests. Never paste
+- Log each judgment call in `decisions/<bead>.md` on your branch
+  (`decisions/README.md`).
+- Write repo-relative paths in commit messages, comments and mailbox files. Never paste
   an absolute path from this machine.
-- Once the pull request is open, add commits. Don't amend, squash, rebase or
-  force-push: the reviewer compares your new commits with what it already reviewed.
+- Once the handover is written, add commits. Don't amend, squash, rebase or force:
+  the reviewer compares your new commits with what it already reviewed.
 
 ## Finishing
 
-1. Do everything under "Done means checked" in `CLAUDE.md`, in order.
-2. Push your branch and open the pull request with `gh pr create`. The title starts with
-   the bead id. The body follows `.github/pull_request_template.md` if it exists.
-   Either way it lists each acceptance criterion on the bead with the command you ran
-   and its result.
-3. Watch CI with `gh pr checks --watch`. Fix what fails.
-4. Hand over: `bd update <bead> --status in_review --actor impl-<bead>` and
-   `bd note <bead> "PR: <url>" --actor impl-<bead>`.
-5. Do not merge. Do not close the bead.
+1. `git fetch origin`. If `origin/master` has moved since your branch was cut, merge it
+   in with a merge commit, so the checks run on what `master` will be.
+2. Run `make check`. It must pass.
+3. Run `make mutate`, with its log in the mailbox's `files/`, named as `docs/mail.md`
+   says. Kill every survivor in
+   your change, or justify it in the handover. A survivor in domain logic is never
+   justified.
+4. Run the two `git diff … | grep` checks in the merging agent's step 2
+   (`docs/briefs/merger.md`), with `HEAD` for `<branch>`, and the diff of `CLAUDE.md`
+   and `DECISIONS.md` after them. Skip its `git worktree add`. Anything it would stop
+   on means stop and report.
+5. Write the handover (`docs/mail.md`), and tell `air-mayor`, who starts your reviewer.
+6. Hand over: `bd update <bead> --status in_review --actor impl-<bead>` and
+   `bd note <bead> "handover: <file name>" --actor impl-<bead>`.
+7. Don't merge, and don't close the bead.
 
 ## Your Report
 
-Your final message is the only thing the orchestrator sees. Give:
+Send it to `air-mayor` with `SendMessage`, and end your turn with it:
 
-- the pull request's URL
+- the handover's file name
 - each acceptance criterion on the bead, with the command you ran and its result
 - what you could not verify, and why
-- the judgment calls you logged in `DECISIONS.md`
+- whether you committed as each cycle completed; if you cut finished work into commits
+  afterwards, say so
+- the judgment calls you logged
 - the beads you filed
 
 ## When the Review Arrives
 
-A separate agent reviews your pull request, and the orchestrator tells you when its
-findings are posted. Follow "The Conversation" in `docs/review-protocol.md`:
+The reviewer, `review-<bead>`, tells you when it writes a round to the mailbox. Follow
+"The Conversation" in `docs/review-protocol.md`:
 
-- Read the review with `gh pr view <number> --comments`.
-- Answer every finding in one comment, beginning `**Author — round N**`. Every agent
-  posts from the same GitHub account, so the comment must say who is speaking.
-- Push fixes to the same branch, wait for CI to go green, and report again: the
-  comment's URL, the new head commit, and each finding's answer in one line.
+- Read the round's file and start on it at once. Don't wait for the mayor.
+- Reproduce a finding before you fix it, and make the reproduction the failing test.
+- Before each round, if `origin/master` has moved, merge it in (a merge commit, never a
+  rebase).
+- Answer every finding in one file, `<time>-implementer-roundN.md`, beginning
+  `**Implementer — round N** on <commit>`. Answer the mayor's rulings (`O1`, `O2`, …)
+  written since your last round in the same file, and copy each into
+  `decisions/<bead>.md`.
+- Write it once every item is answered and `make check` and `make mutate` pass on that
+  commit. A round that changes only Markdown needs `make check` alone.
+- Tell the reviewer and `air-mayor`.
+- The mayor is not the owner. Credit its rulings to the orchestrator wherever you
+  record them.
 
 Rebut a finding you believe is wrong. Fixing something you think was right hides the
 disagreement and makes the code worse.
+
+## Resuming a Bead
+
+If your prompt says you are resuming, another agent worked on this bead and stopped.
+Its work is on record, not in your memory:
+
+1. Read the bead, notes and phase included: `bd show <bead>`, `bd state <bead> phase`.
+2. Read your worktree: `git log --oneline origin/master..HEAD` and `git status`. Keep
+   an uncommitted change that belongs to the bead.
+3. Read the mailbox, newest file first, and only what your task needs.
+4. Carry on from where the record shows. Rerun anything that was running when the last
+   agent stopped, like `make check` or `make mutate`: its result died with it. Don't
+   redo committed work, and don't rewrite its history.
+
+Note on the bead what a resumer would need, each with its file's name: the handover
+written, a round answered. If you're told to stop before you finish, commit what's done
+and write `<time>-implementer-progress.md`: what's done and in which commits, what's
+left, and what you learned that would save the next agent reading.

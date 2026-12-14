@@ -1,14 +1,15 @@
 # Review Protocol
 
-Every pull request from an agent is reviewed by a separate agent before it can merge.
+Every change from an agent is reviewed by a separate agent before it can merge.
 There are no exceptions for small changes, config or docs.
 
-Two things reach `master` without a pull request, because neither is an agent's
-assigned work: approved scenarios, committed by the acceptance session with the owner
-present, and the orchestrator's own process docs (`CLAUDE.md` apart from its Safety
-Rules, `docs/orchestration.md`, this file, `docs/briefs/`, `.claude/skills/acceptance/`
-and its own entries in `DECISIONS.md`), which the orchestrator reports to the owner
-when it changes them.
+Two things reach `master` without review, because neither is an agent's assigned work:
+approved scenarios, committed by the acceptance session with the owner present, and the
+orchestrator's own process docs (`CLAUDE.md` apart from its Safety Rules,
+`docs/orchestration.md`, `docs/mail.md`, this file, `docs/briefs/`, `decisions/README.md`,
+`.claude/skills/acceptance/`, `.claude/skills/mayor/` and its own entries in
+`DECISIONS.md`, with any line in another doc that a change to them makes wrong), which
+the orchestrator reports to the owner when it changes them.
 
 ## The Two Roles
 
@@ -16,8 +17,9 @@ when it changes them.
 - **The reviewer** is a different agent with fresh context. It never edits the branch.
   Its job is to find what is wrong, not to confirm that things are right.
 
-The orchestrator starts each reviewer, relays turns between the two, and merges only
-after a PASS.
+The mayor starts each reviewer. The two talk directly, through the bead's mailbox
+(`docs/mail.md`), and a merging agent lands the change only after a PASS
+(`docs/briefs/merger.md`).
 
 ## What the Reviewer Checks
 
@@ -33,16 +35,16 @@ The reviewer runs the checks itself and does not take the author's word for them
    (`docs/standards/airspace-data.md`).
 3. **Tests.** A unit test for every behavior added or changed, including one a scenario
    also covers. Tests that check behavior, not implementation. No duplicates of
-   existing tests. Then mutations: run them and confirm every survivor in the change is
-   killed or properly justified (`docs/standards/testing.md`). Read the branch's
-   commits too: each behavior's test should arrive with or before the code that makes
-   it pass (`CLAUDE.md`, Cardinal Rule 2). Check it by running a commit's tests against
-   the code before that commit: they should fail. If they don't, or the commits were
+   existing tests. Then mutations: read the implementer's run and confirm every survivor
+   in the change is killed or properly justified (`docs/standards/testing.md`). Read the
+   branch's commits too: each behavior's test should arrive with or before the code that
+   makes it pass (`CLAUDE.md`, Cardinal Rule 2). Check it by running a commit's tests
+   against the code before that commit: they should fail. If they don't, or the commits were
    plainly cut from finished work, tell the orchestrator in your report. It is not a
    finding, because the author can't repair history. The orchestrator decides whether
    the work is accepted and tells the owner how often it happens.
-4. **Steps,** in a `steps` pull request: each scenario fails for the reason the pull
-   request gives, with a message a reader can act on, and no step can pass while the
+4. **Steps,** in a `steps` bead: each scenario fails for the reason the handover
+   gives, with a message a reader can act on, and no step can pass while the
    behavior is missing (`docs/standards/testing.md`, Acceptance Tests).
 5. **Clean code.** `docs/standards/clean-code.md` and `docs/GLOSSARY.md`, with
    duplication first: search the codebase (`go doc`, `rg`) for code that already does
@@ -51,11 +53,12 @@ The reviewer runs the checks itself and does not take the author's word for them
    a response, a log, a query or a cache (`docs/standards/security.md`,
    `docs/standards/performance.md`).
 7. **House rules.** The Cardinal Rules, the rules for implementing agents and the
-   protected paths in `CLAUDE.md`, and a `DECISIONS.md` entry for every judgment call.
+   protected paths in `CLAUDE.md`, and an entry in `decisions/<bead>.md` for every
+   judgment call.
 8. **The gates themselves.** A change to anything that enforces these rules: CI
    workflows, `Makefile`, `.golangci.yml`, `.gremlins.yaml`, the acceptance harness,
-   `acceptance/pending`. Each one must be asked for by the bead or justified in the pull
-   request. Check that it doesn't loosen a gate for the code beside it.
+   `acceptance/pending`. Each one must be asked for by the bead or justified in the
+   handover. Check that it doesn't loosen a gate for the code beside it.
 
 Reviewers cite the rule a finding breaks: a bead criterion, a scenario, a Safety Rule,
 or a section of a standard. Do not enforce rules that aren't written down. If a rule
@@ -85,15 +88,15 @@ suggested fix.
 | Grade | Meaning | Verdict |
 |---|---|---|
 | A | No findings | PASS |
-| B | MINOR findings only | PASS once each is fixed, rebutted or filed as a bead |
+| B | MINOR findings only | FAIL; PASS in the next round, once each is fixed, rebutted or filed as a bead |
 | C | MAJOR findings | FAIL |
 | D | CRITICAL findings | FAIL |
 
 ## The Conversation
 
-It happens in comments on the pull request, so there is a record.
+It happens in files in the bead's mailbox, so there is a record (`docs/mail.md`).
 
-1. **The reviewer posts a review:** the grade, the findings numbered `F1`, `F2`, …, and
+1. **The reviewer writes a review:** the grade, the findings numbered `F1`, `F2`, …, and
    the verdict.
 2. **The author answers every finding,** by number. Each answer is one of:
    - `FIXED` with the commit that fixes it
@@ -103,7 +106,7 @@ It happens in comments on the pull request, so there is a record.
 
    No finding is skipped.
 3. **The reviewer answers every rebuttal:** `ACCEPTED` (finding withdrawn) or `HELD`
-   (why the rebuttal doesn't answer it). It re-checks every `FIXED`, and posts a new
+   (why the rebuttal doesn't answer it). It re-checks every `FIXED`, and writes a new
    grade and verdict. New findings are allowed on changed lines, or anywhere if they are
    CRITICAL or MAJOR.
 4. **Repeat** until the verdict is PASS.
@@ -115,12 +118,13 @@ worse and hidden why.
 
 ## Deadlock
 
-If a finding is still `HELD` after three rounds, each side posts a final position in one
+If a finding is still `HELD` after three rounds, each side writes a final position in one
 paragraph and the orchestrator decides. If the disagreement is about what the service
 should answer, and not how the code should do it, the orchestrator takes it to the
 owner.
 
 ## After PASS
 
-The orchestrator checks CI is green on the final commit, merges, and closes the bead. A
-commit pushed after the PASS needs the reviewer to look again.
+The mayor sends the bead to the merging agent, which checks it on `master` with the
+branch squashed in, lands it and closes the bead (`docs/briefs/merger.md`). A commit
+added after the PASS needs the reviewer to look again.

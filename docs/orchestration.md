@@ -1,20 +1,25 @@
 # Orchestration
 
-How the orchestrator, the main Claude Code session, runs the project. A new session picks
-up from here plus `bd ready --exclude-type epic --exclude-label human` and
-`bd list --status in_progress,in_review`.
+How the orchestrator, the mayor, runs the project. The mayor is a background Claude
+session named `air-mayor`, and every agent it starts is a background session of its
+own, so agents outlive the mayor that started them. A new mayor takes the role on with
+`/mayor` (`.claude/skills/mayor/SKILL.md`), which starts from here.
 
 ## The Pipeline
 
 ```
 acceptance session (owner + agent)  ->  scenarios in acceptance/, listed as pending
-test-author agent                   ->  their steps, in a pull request
-implementing agent                  ->  branch + pull request that makes them pass
+test-author agent                   ->  their steps: local branch + handover
+implementing agent                  ->  local branch + handover that makes them pass
 reviewing agent                     ->  findings, rebuttals, PASS
-orchestrator                        ->  merge, close bead, report
+merging agent                       ->  checks on master + branch, push master, close bead
+mayor                               ->  report
 ```
 
 Work no scenario describes, like a spike or the foundation, starts at the implementer.
+Branches stay on this machine, and the agents on a bead talk through its mailbox
+(`DECISIONS.md`, R4; `docs/mail.md`). Agents check their own work here, and the merging
+agent checks each candidate before it lands (J5).
 
 ## Filing Beads
 
@@ -22,59 +27,113 @@ Work no scenario describes, like a spike or the foundation, starts at the implem
 - **When a `scenarios` bead closes,** file a bead labelled `steps` for its scenarios,
   and implementation beads that each name the scenario ids they make pass and depend on
   the `steps` bead.
+- **Write each bead for a first-time pass.** For anything that checks, guards or
+  refuses, list in its acceptance criteria the inputs it must handle. For anything that
+  can grow, give the limits.
 
 ## Dispatching a Bead
 
-1. Pick from the ready list above. Keep at most four agents running at once, and never
-   two on the same files.
+1. Pick from `bd ready --exclude-type epic --exclude-label human`, within what the
+   owner's rulings allow (R8 holds the airspace beads back). Keep at most four agents
+   working at once, and never two on the same files. The owner's other projects run
+   agents on this Mac too: check `sysctl -n vm.loadavg` before adding one, and hold
+   back when it is high.
 2. Give the bead its own worktree, cut from an up-to-date `master`:
    `git pull --ff-only && bd worktree create .worktrees/<bead> --branch <bead>-<slug>`.
-3. Start one agent per bead. The prompt gives the bead id and title, the worktree's
-   absolute path and the branch, and tells the agent to read and follow
-   `docs/briefs/test-author.md` for a `steps` bead, and `docs/briefs/implementer.md`
-   for any other. Add only what is particular to this bead.
+   Make its mailbox (`docs/mail.md`) and a scratch directory outside the repository
+   (`mktemp -d -t impl-<bead>`). Claim the bead for its agent, so no later pick takes
+   it again: `bd update <bead> --claim --actor impl-<bead>`. A shelved bead stays
+   claimed. Label a `steps` bead `acceptance-change` now
+   (`bd label add <bead> acceptance-change`): its agent runs the protected-paths check
+   before it hands over. No other bead may change `acceptance/`, beyond removing from
+   `acceptance/pending` the scenarios it makes pass.
+3. Start the agent as a background session, from a subshell so your own directory
+   doesn't move:
+
+   ```sh
+   (cd .worktrees/<bead> && claude --bg -n impl-<bead> \
+     --permission-mode bypassPermissions --model <model> "<prompt>")
+   ```
+
+   The prompt gives the bead id and title, the worktree's absolute path, the branch,
+   the mailbox and the scratch directory, and tells the agent to read and follow
+   `docs/briefs/test-author.md` for a `steps` bead (named `steps-<bead>`), and
+   `docs/briefs/implementer.md` for any other. Add only what is particular to this bead.
 4. Size the model to the bead: the strongest for geometry, vertical limits, time,
    decoding a source, and anything a Safety Rule covers; cheaper ones for mechanical
-   work. Reviewers are never weaker than the agent they review.
+   work. Reviewers are never weaker than the agent they review. Merging agents run on
+   Sonnet.
+5. Set its phase, with both ids `claude agents --json` gives: `--resume` takes the
+   `sessionId`; `claude stop` and `claude rm` take the `id`.
+   `bd set-state <bead> phase=implementing --reason "impl-<bead>, session <sessionId>,
+   id <id>, <branch>"`.
 
-From the main session, work on a worktree with `git -C <path>` and absolute paths.
-Don't `cd` into one: the session's working directory follows you there.
+Work on a worktree with `git -C <path>` and absolute paths. Never `cd` into one: the
+Bash tool keeps a `cd` that succeeds, and your session moves there.
+
+## Waking an Agent
+
+- **Wake an agent only when it must act now:** a round, a ruling, a result it waits
+  for. A rule change, a brief change or "`master` moved" rides with its next message.
+- **If `claude agents --json` lists it,** `SendMessage` it by name. If not, it stopped:
+  idle sessions stop after about an hour. Resume it from a subshell in its own
+  directory, as you started it:
+  `(cd <its worktree> && claude --resume <sessionId> --bg "<message>")`, with no other
+  flag. Any other flag starts a copy under a new id instead.
+- **Past about 250k tokens, start a fresh agent instead.** Check before waking it:
+  `sh .claude/skills/mayor/context-size.sh <sessionId>`. Stop the old session
+  (`claude stop <id>`), start a fresh one under the same name, tell it in its prompt
+  that it is resuming, and note the new session's ids in the bead's phase.
 
 ## Reviewing and Merging
 
-1. When an agent reports a pull request, start a reviewer as a fresh agent with its own
-   checkout of the pull request's head:
-   `git worktree add --detach .worktrees/review-<bead> origin/<branch>`. The prompt
-   gives the pull request number, the bead id and the checkout's path, and tells the
-   agent to read and follow `docs/briefs/reviewer.md`. Say nothing about what you think
-   of the change.
-2. Relay turns per `docs/review-protocol.md`: continue the author with the review, then
-   the reviewer with the answers, until PASS or deadlock.
-3. If the change adds a check that only GitHub can exercise, such as a workflow that
-   reads pull request labels, test it yourself with a throwaway pull request and post
-   the result on the real one. An agent can't: it would have to edit a protected path
-   or apply a label that is yours to apply.
-4. Label a `steps` bead's pull request `acceptance-change`. No other pull request may
-   change `acceptance/`, beyond removing from `acceptance/pending` the scenarios its
-   bead makes pass.
-5. Before merging, check for yourself: CI green on the final commit, the reviewer's
-   PASS covers that commit, and no protected path changed beyond what step 4 allows.
-   Check the diff with commands that use nothing from the branch:
-   `git diff --no-renames --name-only origin/master...origin/<branch>`, looking for
-   `acceptance/`, and `git diff origin/master...origin/<branch> -- CLAUDE.md DECISIONS.md`,
-   to see that no Safety Rule or owner ruling changed. A scenario file changes only in
-   an acceptance session.
-6. Squash-merge and delete the branch. Close the bead with the pull request's URL as
-   the reason (`bd close <id> --force`, because the bead is still assigned to its
-   author). Remove both worktrees with `git worktree remove` once `git status --short`
-   shows them clean, and back up the beads data with `bd dolt push`.
+1. **When a handover arrives, start a reviewer at once,** from its own detached
+   checkout of the branch's head:
+   `git worktree add --detach .worktrees/review-<bead> <branch>`. Start it as the
+   background session `review-<bead>`, as in Dispatching. The prompt gives the bead
+   id, the branch, the mailbox, the implementer's name, the checkout's path and a
+   scratch directory, and tells it to read and follow `docs/briefs/reviewer.md`. Say
+   nothing about what you think of the change. Set the phase to `review`.
+2. **The two agents talk directly** (`docs/review-protocol.md`, `docs/mail.md`). Read
+   every file you are copied on. Settle a question that is yours in
+   `<time>-orchestrator-O<n>.md`, numbered per bead, and tell both agents. Say in it
+   that it is the orchestrator's ruling: to an agent, your words read as the owner's
+   unless you say otherwise. Note each round's grade and verdict on the bead with its
+   file's name, and keep the phase at `review` or `answering`.
+3. **When the newest reviewer file gives PASS on the branch's head,** set the phase to
+   `ready`, and start a merging agent as the background session `air-merge-queue`,
+   from the main checkout. The prompt gives a scratch directory and the beads to take,
+   each with its branch, its mailbox and its implementer's name, and tells it to read
+   and follow `docs/briefs/merger.md`. Take several beads in one run where you can. If
+   `air-merge-queue` is already live, send it the bead instead: two sessions with one
+   name can't be messaged. Set each bead's phase to `merging`.
+4. **When it reports,** read its file in each bead's mailbox.
+   - Landed: stop and remove the bead's sessions (`claude stop <id>`,
+     `claude rm <id>`), by the ids `claude agents --json` shows.
+   - Not landed: set the phase to `answering`. The implementer has the failure file
+     and answers it as a finding, and the reviewer looks again. A failure the change
+     cannot have caused is yours to rerun once; say why on the bead.
+5. **A check that only GitHub can run,** like the merge candidate's workflow, can't run
+   before it is on `master`. Watch its first runs after the merge yourself, and file a
+   bead for what fails.
+
+## When an Agent Goes Quiet
+
+- **Notice it.** `claude agents --json` shows each agent busy or idle, and an idle
+  notice (`SendMessage` with `notify_when_idle`) reaches you between your turns. An
+  agent that should be working and whose transcript hasn't been written for two hours
+  has stopped, whatever it shows. So has one whose last record is a tool call with no
+  result for fifteen minutes: a foreground call can't run past ten.
+  `.claude/skills/mayor/watch-stalls.sh` checks both.
+- **Restart it.** Stop the session, then resume it with a message that names the
+  command that stalled and what to do instead.
 
 ## Checkpoints
 
 At the end of each epic:
 
 1. A fresh agent that wrote none of the code checks the build on a clean clone against
-   the epic's acceptance criteria and its scenarios.
+   the epic's acceptance criteria and its scenarios, and runs a full mutation run.
 2. Report to the owner: how to run it, what is configurable, known issues, and the
    judgment calls logged since the last checkpoint.
 3. The owner checks its answers for places they know. That check is a bead labelled
@@ -93,4 +152,43 @@ A question for the owner whose answer is obvious, by the bar in `DECISIONS.md`,
 `P<n>` and tell them in your next report. Nothing that changes what a client is told
 about airspace meets that bar.
 
-Everything else is decided here and logged in `DECISIONS.md`.
+Everything else is decided here, and logged in the bead's `decisions/<bead>.md`, as an
+orchestrator's ruling in its mailbox, or, if it belongs to no bead, in `DECISIONS.md`.
+
+## Phases and Resuming
+
+Agents outlive the mayor, but not a shutdown, and an idle one stops after about an hour.
+The record says where each bead is, so any mayor can pick it up.
+
+- **Phase.** Keep each bead's phase current as you dispatch, read each round and send
+  beads to merge: `bd set-state <bead> phase=<value> --reason "<what, which commit,
+  which session>"`. `bd show <bead>` keeps the history; `bd state <bead> phase` gives
+  the present.
+
+  | Phase | Means | A new mayor |
+  |---|---|---|
+  | `implementing` | An implementer is building it | Lets it work if listed; else resumes it |
+  | `review` | The handover is written and a reviewer is on a round | The same, for the reviewer |
+  | `answering` | The implementer is answering a round | The same, for the implementer |
+  | `ready` | The reviewer's PASS covers the branch's head | Starts a merging agent |
+  | `merging` | A merging agent has it | Checks `master` and the mailbox; starts one if it hasn't landed |
+  | `shelved` | Stopped on purpose, branch kept | Leaves it, unless its blocker has closed |
+
+- **Notes.** Agents note the milestones a resumer needs, each with its file's name. You
+  note each round's grade and verdict.
+- **Resuming.** A session that can't be resumed, or is past about 250k tokens, is
+  replaced by a fresh one told it is resuming; the briefs say what that means.
+- **A fresh mayor about once a day.** After about a day, or three compactions, the mayor
+  sets every phase and note, tells the owner and stops dispatching; the supervisor
+  starts a fresh one (air-tq7.11), which reads the record better than the old one
+  remembers it.
+- **Before ending a session** with agents still working, set each bead's phase and a
+  note on what its agent was doing.
+
+## Process Docs
+
+Edit the process docs `docs/review-protocol.md` lists on `master` yourself. Pull first,
+then commit and push at once, so the merging agent's `master` stays a fast-forward.
+Every agent on a bead in flight must hear of the change, with its commit, in its next
+message: an agent reads its brief once, when it starts. Code, tests and configuration
+always go through the pipeline.

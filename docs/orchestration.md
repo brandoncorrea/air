@@ -23,10 +23,14 @@ agent checks each candidate before it lands (J5).
 
 ## Filing Beads
 
-- **Label `scenarios,human`** a bead for an acceptance session. It waits for the owner.
-- **When a `scenarios` bead closes,** file a bead labelled `steps` for its scenarios,
-  and implementation beads that each name the scenario ids they make pass and depend on
-  the `steps` bead.
+- **Label `scenarios,human`** a bead for an acceptance session, one per area the
+  service answers about. It waits for the owner. File its `steps` bead with it, or as
+  soon as you see one filed without: the `steps` bead depends on it, on the acceptance
+  harness and on the API contract, and each implementation bead that will make one of
+  its scenarios pass depends on the `steps` bead.
+- **When a `scenarios` bead closes,** note the approved ids on its `steps` bead, and on
+  each implementation bead the ids it makes pass. File an implementation bead for any
+  scenario none covers.
 - **Write each bead for a first-time pass.** For anything that checks, guards or
   refuses, list in its acceptance criteria the inputs it must handle. For anything that
   can grow, give the limits.

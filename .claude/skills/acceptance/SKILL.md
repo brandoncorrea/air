@@ -70,8 +70,8 @@ open questions on the bead (`bd note <id> "..."`), and leave it open.
 ## What Is Not Yours
 
 - Code, steps, and anything outside `acceptance/` but the bead.
-- Steps and implementation beads. The orchestrator files those from the approved
-  scenarios.
+- Steps and implementation beads. The orchestrator files and updates those for the
+  approved scenarios.
 - Changing a ruling in `DECISIONS.md`. If the owner changes their mind, quote the new
   ruling in the scenario file with the date, and note on the bead that `DECISIONS.md`
   needs updating.

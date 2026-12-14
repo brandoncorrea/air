@@ -88,6 +88,11 @@ func gates() []string {
 	return []string{
 		// make check, make mutate, and the workflow that runs them on each merge.
 		"GNUmakefile", "Makefile", ".golangci", ".gremlins", ".github", "mutation/",
+		// The versions of the tools they run, gremlins and govulncheck among them. go.sum
+		// only follows it.
+		"go.mod",
+		// The lock make mutate runs through, which runs gremlins in its place.
+		"cmd/mutationlock/", "internal/mutationlock/",
 		// air-api.bwawan.com's image.
 		"Dockerfile", ".dockerignore",
 		// make -C ui check. vitest reads vitest.config before vite.config, oxlint skips

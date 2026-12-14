@@ -1,2 +1,5 @@
 node_modules/
 dist/
+# Not secrets: the address each build calls air at.
+!.env.development
+!.env.production

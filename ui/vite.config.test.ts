@@ -44,6 +44,12 @@ test('without AIR_URL, calls go to air on this machine', async () => {
   expect(config.server.proxy?.['^/api/']).toMatchObject({ target: 'http://localhost:8080' })
 })
 
+test('the app on the dev server calls air under /api', async () => {
+  const config = await resolveConfig({ root }, 'serve')
+
+  expect(config.env.VITE_AIR_API).toBe('/api')
+})
+
 function stubAirURL(url: string) {
   vi.stubEnv('AIR_URL', url)
   onTestFinished(() => {

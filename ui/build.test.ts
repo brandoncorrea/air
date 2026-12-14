@@ -27,6 +27,18 @@ test('every built page opens with the sample-data warning', async () => {
   expect(await builtPagesWithout(warningFirst)).toEqual([])
 })
 
+test('the built site calls air at https://air-api.bwawan.com', async () => {
+  const files = await readdir(site, { recursive: true })
+  const scripts = files.filter((file) => file.endsWith('.js'))
+
+  const code = await Promise.all(scripts.map((script) => readFile(join(site, script), 'utf8')))
+
+  // Every bwawan.com address, whole, so that a path or a trailing slash fails.
+  expect(code.join().match(/https:\/\/[\w.-]*bwawan\.com[^"'`\s)]*/g)).toEqual([
+    'https://air-api.bwawan.com',
+  ])
+})
+
 test('the built site has no robots.txt to keep a crawler from reading the noindex', async () => {
   expect(await readdir(site)).not.toContain('robots.txt')
 })

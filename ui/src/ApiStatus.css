@@ -1,0 +1,19 @@
+.api-status {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font: 0.875rem system-ui, sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background-color: #d9d9d9;
+  color: #000;
+}
+
+.api-status[data-state='up'] {
+  background-color: #146c2e;
+  color: #fff;
+}
+
+.api-status[data-state='unreachable'] {
+  background-color: #b00020;
+  color: #fff;
+}

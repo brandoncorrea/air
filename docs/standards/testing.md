@@ -60,8 +60,9 @@ Don't use `export_test.go`. Name a local for its role, not its package:
   what the function's own tests already prove.
 - **Fuzz every decoder of untrusted input,** source data included. A crash the fuzzer
   finds becomes a regular test.
-- **Don't test** the standard library or other libraries, generated code, or a thin
-  wrapper around an I/O boundary that only delegates to a library. An unexported helper
+- **Don't test** the standard library or other libraries, generated code, a thin
+  wrapper around an I/O boundary that only delegates to a library, or a `main` that
+  only wires tested parts together and exits (air-tq7.3). An unexported helper
   that serves one caller is covered through that caller.
 
 ## The Unit Tests Are the Cover

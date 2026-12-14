@@ -13,12 +13,24 @@
 - **Say "Sample data, not for navigation" on every screen** (R15): a screen renders in
   `App`, below the warning in `ui/index.html` and `ApiStatus`, and never covers either.
 
+## Serving
+
+- **The image is what deploys** (R16): `ui/Dockerfile` builds the page, and nginx serves
+  it with the headers `ui/nginx.conf` sets. `make -C ui check` doesn't build the image,
+  so run `make -C ui image-check` after changing either, or `ui/.dockerignore`.
+- **The CSP allows only what the page loads.** Widen it in `ui/nginx.conf` for each new
+  kind of thing the page loads, like map tiles, and for nothing else.
+- **A path that names no file answers 404.** A route on the client needs one in
+  `ui/nginx.conf` too.
+
 ## Dependencies
 
 - **air never depends on `ui/`:** no Go file, `go.mod` or root `Makefile` target refers
   to it, and air builds, tests and runs with `ui/` deleted.
 - **The only code the two share** is TypeScript types generated from the API contract.
 - **Pin exact versions,** commit `package-lock.json` and install with `npm ci`.
+- **Pin each base image by tag and multi-architecture index digest:** App Platform
+  builds for amd64, and this Mac for arm64.
 - **No way round dependency safety:** no registry override, `--force` or
   `--legacy-peer-deps`, and no audit suppression without a logged reason.
 - **Approve or deny each dependency's install script** with `npm install-scripts`.

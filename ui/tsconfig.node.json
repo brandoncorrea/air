@@ -14,5 +14,5 @@
     "noUncheckedIndexedAccess": true,
     "tsBuildInfoFile": "node_modules/.tmp/node.tsbuildinfo"
   },
-  "include": ["build.test.ts", "vite.config.ts", "vite.config.test.ts"]
+  "include": ["build.test.ts", "image.test.ts", "vite.config.ts", "vite.config.test.ts"]
 }

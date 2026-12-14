@@ -9,7 +9,8 @@
     "dev": "vite",
     "typecheck": "tsc -b",
     "lint": "oxlint --deny-warnings",
-    "test": "vitest run",
+    "test": "vitest run --exclude image.test.ts",
+    "test:image": "vitest run image.test.ts",
     "build": "vite build"
   },
   "dependencies": {

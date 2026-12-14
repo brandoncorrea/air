@@ -1,0 +1,14 @@
+# The build sees only what it builds and serves the UI from, so node_modules, dist,
+# local .env files and secrets never reach it. List each file the build reads: one left
+# out, like a config file or public/, can change the build without failing it.
+*
+!.npmrc
+!package.json
+!package-lock.json
+!tsconfig*.json
+!vite.config.ts
+!.env.production
+!index.html
+!src/**
+**/*.test.*
+!nginx.conf

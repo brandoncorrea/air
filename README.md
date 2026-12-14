@@ -48,6 +48,12 @@ npm run dev
 It reaches air at `http://localhost:8080`; set the `AIR_URL` environment variable to use
 another. `make -C ui check` runs its checks, and needs the network for `npm audit`.
 
+`docker build -t air-ui ui` builds the image App Platform deploys, from `ui/Dockerfile`,
+and `docker run --rm -p 8081:8080 air-ui` serves it at `http://localhost:8081`. Built
+for production, it calls `https://air-api.bwawan.com`, never a local air.
+`make -C ui image-check` builds and runs the image to test what nginx serves, so it
+needs Docker.
+
 ## The Supervisor
 
 A launchd agent keeps the factory running while this Mac is on AC power and online. It

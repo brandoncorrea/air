@@ -21,6 +21,10 @@ minutes starts the mayor as a background session if none is running and replaces
 after a day. When the mayor it started stops, it resumes it, telling it to catch up only
 if a bead is in flight or mail has come since its last turn.
 
+`.claude/settings.json` gives the mayor, like every session in the checkout and its
+worktrees, `CLAUDE_CODE_RETRY_WATCHDOG=1`, so it waits out a usage limit instead of
+failing its turn.
+
 ```sh
 claude                          # once, in the main checkout, so Claude trusts it
 sh supervisor/install.sh        # from the main checkout; again to change a setting

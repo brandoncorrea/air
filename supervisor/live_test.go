@@ -25,9 +25,11 @@ import (
 //
 //	go test -tags live -run TestLive -v -timeout 20m ./supervisor
 const (
-	liveLabel  = "air.supervisor.live-test"
-	liveMayor  = "air-supervisor-live-test-mayor"
-	livePrompt = "Reply with the word ok and nothing else."
+	liveLabel = "air.supervisor.live-test"
+	liveMayor = "air-supervisor-live-test-mayor"
+	// The session writes what its commands see of the variable to the file named.
+	livePrompt = `Run this with the Bash tool, then reply ok: ` +
+		`echo "watchdog=$CLAUDE_CODE_RETRY_WATCHDOG" >%q`
 	// Two mayor checks, two minutes apart, and a margin.
 	liveWait = 5 * time.Minute
 )
@@ -37,10 +39,11 @@ type liveSupervisor struct {
 	logs     string
 	plist    string
 	service  string
+	watchdog string    // the file its mayor writes the variable to
 	sessions []session // every mayor it started, for the cleanup
 }
 
-func TestLiveSupervisorReplacesAKilledMayorAndLeavesNothingRunningOnceUninstalled(t *testing.T) {
+func TestLiveSupervisorStartsItsMayorWithTheRetryWatchdogReplacesItWhenKilledAndUninstallsCleanly(t *testing.T) {
 	s := newLiveSupervisor(t)
 
 	s.run(t, "install.sh")
@@ -49,6 +52,7 @@ func TestLiveSupervisorReplacesAKilledMayorAndLeavesNothingRunningOnceUninstalle
 	first := s.waitForMayor(t, nil)
 	t.Logf("it started mayor session %s, pid %d", first.SessionID, *first.PID)
 	s.requireCaffeinateHeldBy(t, group)
+	s.requireRetryWatchdog(t)
 
 	require.NoError(t, syscall.Kill(*first.PID, syscall.SIGKILL))
 	killed := time.Now()
@@ -75,13 +79,16 @@ func newLiveSupervisor(t *testing.T) *liveSupervisor {
 	require.NoError(t, err)
 	checkout, err := exec.CommandContext(t.Context(), "git", "rev-parse", "--show-toplevel").Output()
 	require.NoError(t, err)
+	watchdog := filepath.Join(t.TempDir(), "watchdog")
+	prompt := fmt.Sprintf(livePrompt, watchdog)
 	s := &liveSupervisor{
+		watchdog: watchdog,
 		env: append(os.Environ(),
 			"AIR_SUPERVISOR_LABEL="+liveLabel,
 			"AIR_CHECKOUT="+strings.TrimSpace(string(checkout)),
 			"AIR_MAYOR_NAME="+liveMayor,
-			"AIR_MAYOR_PROMPT="+livePrompt,
-			"AIR_MAYOR_CATCH_UP_PROMPT="+livePrompt,
+			"AIR_MAYOR_PROMPT="+prompt,
+			"AIR_MAYOR_CATCH_UP_PROMPT="+prompt,
 			"AIR_MAYOR_MODEL=haiku",
 			"AIR_REMOTE_CONTROL=/bin/sleep 86400",
 		),
@@ -150,6 +157,17 @@ func (s *liveSupervisor) requireCaffeinateHeldBy(t *testing.T, group int) {
 		}
 	}
 	t.Fatalf("%s held no PreventSystemSleep assertion:\n%s", holder, assertions)
+}
+
+func (s *liveSupervisor) requireRetryWatchdog(t *testing.T) {
+	t.Helper()
+	var written []byte
+	require.Eventually(t, func() bool {
+		data, err := os.ReadFile(s.watchdog)
+		written = data
+		return err == nil && len(data) > 0
+	}, liveWait, 5*time.Second, "the mayor wrote nothing")
+	require.Equal(t, "watchdog=1\n", string(written))
 }
 
 // liveSession finds a session claude lists with a process.

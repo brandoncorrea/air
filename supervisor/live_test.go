@@ -3,6 +3,7 @@
 package supervisor_test
 
 import (
+	"context"
 	"encoding/json/v2"
 	"fmt"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -43,7 +45,7 @@ type liveSupervisor struct {
 	sessions []session // every mayor it started, for the cleanup
 }
 
-func TestLiveSupervisorStartsItsMayorWithTheRetryWatchdogReplacesItWhenKilledAndUninstallsCleanly(t *testing.T) {
+func TestLiveSupervisorStartsItsMayorWithTheRetryWatchdogResumesItKilledBetweenTurnsAndUninstallsCleanly(t *testing.T) {
 	s := newLiveSupervisor(t)
 
 	s.run(t, "install.sh")
@@ -53,9 +55,13 @@ func TestLiveSupervisorStartsItsMayorWithTheRetryWatchdogReplacesItWhenKilledAnd
 	t.Logf("it started mayor session %s, pid %d", first.SessionID, *first.PID)
 	s.requireCaffeinateHeldBy(t, group)
 	s.requireRetryWatchdog(t)
+	waitForTurnToEnd(t, first)
 
+	resumes, err := s.resumes(first)
+	require.NoError(t, err)
 	require.NoError(t, syscall.Kill(*first.PID, syscall.SIGKILL))
 	killed := time.Now()
+	s.waitForResume(t, first, resumes)
 	replacement := s.waitForMayor(t, first.PID)
 	t.Logf("mayor session %s, pid %d, was running %v after the kill",
 		replacement.SessionID, *replacement.PID, time.Since(killed).Round(time.Second))
@@ -173,13 +179,53 @@ func (s *liveSupervisor) requireRetryWatchdog(t *testing.T) {
 	require.Equal(t, "watchdog=1\n", string(written))
 }
 
+// resumes counts the lines in which the supervisor logged that it resumed the mayor given.
+func (s *liveSupervisor) resumes(mayor session) (int, error) {
+	log, err := os.ReadFile(filepath.Join(s.logs, "supervisor.log"))
+	resumed := fmt.Sprintf("resumed mayor %s (session %s) ", liveMayor, mayor.SessionID)
+	return strings.Count(string(log), resumed), err
+}
+
+// waitForResume waits for the supervisor to log a resume of the mayor given, beyond the
+// count of them given: claude restarting the mayor itself would log none.
+func (s *liveSupervisor) waitForResume(t *testing.T, mayor session, before int) {
+	t.Helper()
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		after, err := s.resumes(mayor)
+		require.NoError(c, err)
+		require.Greater(c, after, before)
+	}, liveWait, 5*time.Second, "the supervisor logged no resume of mayor session %s", mayor.SessionID)
+}
+
+// waitForTurnToEnd waits for claude to list the mayor idle. claude restarts a session
+// killed partway through a turn itself, which leaves the supervisor nothing to resume.
+func waitForTurnToEnd(t *testing.T, mayor session) {
+	t.Helper()
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		sessions, err := listSessions(t.Context())
+		require.NoError(c, err)
+		require.True(c, slices.ContainsFunc(sessions, func(listed session) bool {
+			return listed.SessionID == mayor.SessionID && listed.Status == "idle"
+		}))
+	}, liveWait, time.Second, "mayor session %s never ended its turn", mayor.SessionID)
+}
+
+// listSessions lists the sessions claude agents --json does, with the flags given.
+func listSessions(ctx context.Context, flags ...string) ([]session, error) {
+	out, err := exec.CommandContext(ctx, "claude", append([]string{"agents", "--json"}, flags...)...).Output()
+	if err != nil {
+		return nil, err
+	}
+	var sessions []session
+	err = json.Unmarshal(out, &sessions)
+	return sessions, err
+}
+
 // liveSession finds a session claude lists with a process.
 func liveSession(t *testing.T, sessionID string) (session, bool) {
 	t.Helper()
-	out, err := exec.CommandContext(t.Context(), "claude", "agents", "--json").Output()
+	sessions, err := listSessions(t.Context())
 	require.NoError(t, err)
-	var sessions []session
-	require.NoError(t, json.Unmarshal(out, &sessions))
 	for _, listed := range sessions {
 		if listed.SessionID == sessionID && listed.PID != nil {
 			return listed, true
@@ -222,10 +268,8 @@ func (s *liveSupervisor) recordedMayor(t *testing.T) (session, bool) {
 		return session{}, false
 	}
 	sessionID := strings.Fields(string(record))[0]
-	out, err := exec.Command("claude", "agents", "--json", "--all").Output()
+	sessions, err := listSessions(context.Background(), "--all")
 	require.NoError(t, err)
-	var sessions []session
-	require.NoError(t, json.Unmarshal(out, &sessions))
 	for _, known := range sessions {
 		seen := slices.ContainsFunc(s.sessions, func(mayor session) bool { return mayor.ID == known.ID })
 		if known.SessionID == sessionID && !seen {

@@ -177,6 +177,12 @@ image without asking. An agent that started Docker quits it when it's done, sinc
 starting it also starts the owner's other projects' containers. Any other use of Docker
 still asks the owner.
 
+**R18. Agents test air's own image locally too.** Asked whether R17 should also cover
+the image built from the root Dockerfile, the owner chose "Yes".
+Consequence: an agent may start Docker Desktop to build and run air's image without
+asking, on R17's terms: one that started Docker quits it when it's done. Any other use
+of Docker still asks the owner.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

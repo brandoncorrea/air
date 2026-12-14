@@ -122,6 +122,12 @@ for the owner and a UI bead (`docs/orchestration.md`, Design Bake-offs). Agents 
 bake-offs as private claude.ai pages holding fixture data only, and the owner's comments
 there are the feedback.
 
+**R13. The stack stays Go and TypeScript, frontend included.** Asked whether the UI
+made Clojure and ClojureScript worth it, to share code and use speclj, gherclj,
+clj-mutate and crap4clj, the owner: "Ok, we'll stick to the current stack".
+Consequence: R9 and R12's stack stand. Code the UI and air share is the API contract
+only, as TypeScript types generated from air-ja0.1's OpenAPI document.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

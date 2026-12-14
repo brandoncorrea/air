@@ -1,4 +1,5 @@
-// Package server serves HTTP with bounded timeouts, and drains on shutdown.
+// Package server serves HTTP with bounded timeouts, tells search engines not to index
+// what it serves, and drains on shutdown.
 package server
 
 import (
@@ -83,13 +84,21 @@ func (cfg Config) listen(address string) (net.Listener, error) {
 // leaves unset.
 func newHTTPServer(cfg Config) *http.Server {
 	return &http.Server{
-		Handler:           cfg.Handler,
+		Handler:           noIndex(cfg.Handler),
 		ReadHeaderTimeout: cmp.Or(cfg.ReadHeaderTimeout, defaultReadHeaderTimeout),
 		ReadTimeout:       cmp.Or(cfg.ReadTimeout, defaultReadTimeout),
 		WriteTimeout:      cmp.Or(cfg.WriteTimeout, defaultWriteTimeout),
 		IdleTimeout:       cmp.Or(cfg.IdleTimeout, defaultIdleTimeout),
 		ErrorLog:          slog.NewLogLogger(netHTTPErrors{cfg.Logger.Handler()}, slog.LevelError),
 	}
+}
+
+// noIndex tells search engines not to index any answer of next (DECISIONS.md, R15).
+func noIndex(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Robots-Tag", "noindex")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // drain shuts srv down, and hangs up on any request still in flight after drainTimeout.

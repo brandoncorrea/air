@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -10,7 +11,9 @@ import (
 	"os/signal"
 	"syscall"
 
+	"bwawan.com/air/internal/cors"
 	"bwawan.com/air/internal/server"
+	"bwawan.com/air/internal/status"
 )
 
 func main() {
@@ -30,14 +33,24 @@ func untilStopped() (context.Context, context.CancelFunc) {
 // settings with getenv, and logs to stderr.
 func run(ctx context.Context, getenv func(string) string, stderr io.Writer) int {
 	logger := slog.New(slog.NewJSONHandler(stderr, nil))
-	err := server.Serve(ctx, server.Config{
-		Address: getenv("AIR_ADDRESS"),
-		Handler: http.NewServeMux(),
-		Logger:  logger,
-	})
-	if err != nil {
+	if err := serve(ctx, getenv, logger); err != nil {
 		logger.Error("air stopped", "error", err)
 		return 1
 	}
 	return 0
+}
+
+// serve answers air's routes until ctx is done.
+func serve(ctx context.Context, getenv func(string) string, logger *slog.Logger) error {
+	origins, err := cors.ParseOrigins(getenv("AIR_ALLOWED_ORIGINS"))
+	if err != nil {
+		return fmt.Errorf("AIR_ALLOWED_ORIGINS: %w", err)
+	}
+	mux := http.NewServeMux()
+	status.Register(mux, getenv("AIR_COMMIT"))
+	return server.Serve(ctx, server.Config{
+		Address: getenv("AIR_ADDRESS"),
+		Handler: origins.Allow(mux),
+		Logger:  logger,
+	})
 }

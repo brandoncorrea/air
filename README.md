@@ -20,9 +20,20 @@ everything.
 go run ./cmd/air
 ```
 
-It serves at `localhost:8080` until it gets `SIGTERM` or Ctrl-C. Set the `AIR_ADDRESS`
-environment variable to the `host:port` to listen on; a container sets one it can be
-reached on, like `:8080`.
+It serves `GET /health` and `GET /version` until it gets `SIGTERM` or Ctrl-C, and
+reads these settings from the environment:
+
+| Setting | Default |
+|---|---|
+| `AIR_ADDRESS`: the `host:port` air listens on | `localhost:8080`; the image sets `:8080` |
+| `AIR_ALLOWED_ORIGINS`: the origins whose pages may read air's answers | none |
+| `AIR_COMMIT`: the commit air was built from | none, so `/version` answers `unknown` |
+
+`AIR_ALLOWED_ORIGINS` takes origins as a browser sends them, like `https://air.bwawan.com`,
+separated by commas or spaces. A deploy on App Platform binds `AIR_COMMIT` to
+`${_self.COMMIT_HASH}`.
+
+`docker build -t air .` builds air's image from the `Dockerfile`.
 
 ## The UI
 

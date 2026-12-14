@@ -1,0 +1,8 @@
+# The build sees only the Go source air compiles from, so .git, ui/, secrets and local
+# files never reach it. A file go build needs that isn't listed here fails the build.
+*
+!go.mod
+!go.sum
+!cmd/**/*.go
+!internal/**/*.go
+**/*_test.go

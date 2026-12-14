@@ -83,6 +83,22 @@ dispatched: air-tq7.1, .2, .5, .6, .7, .8, .9 and .11. Every bead under Sources,
 airspace domain, source loading and the read API waits for the owner, spikes included,
 and so does air-tq7.3, the server.
 
+**R9. The service stays in Go.** Asked about C, C++ or Rust instead, before any code
+existed, the owner: "I see your point that Go is the most reasonable given the time it
+takes for Rust vs Go."
+Consequence: C and C++ are out: memory safety matters too much for a service that
+reads untrusted input. Rust was the real alternative; Go won on mutation-run time,
+tokens per bead and a smaller supply chain. The lint config (air-tq7.1) turns on the
+linters that close most of what Rust's types would catch: unhandled switch cases,
+`nil, nil` returns and dropped errors.
+
+**R10. The owner's personal email stays out of everything public.** Owner: "I just don't
+want my personal email public."
+Consequence: this repository's git email is GitHub's private address,
+`50252804+brandoncorrea@users.noreply.github.com`, so commits and new beads carry it.
+On 2026-12-14 every bead's owner was changed to it and the beads' history collapsed to
+one commit. No agent writes the owner's personal email into a file, a bead or a commit.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

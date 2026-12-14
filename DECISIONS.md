@@ -137,6 +137,28 @@ orchestrator adds only after the owner approves that bead's change, quoting the 
 on the bead. The protected-paths check refuses the file, under any name this Mac takes
 for it, when the bead lacks that label.
 
+**R15. Air deploys as soon as it can: the UI, then a minimal backend, then the UI
+calling it.** Owner: "And I do want a deployment as soon as possible for these. Starting
+with the UI, then a minimal backend, then updating the frontend with a call to that
+minimal backend". Asked how, the owner chose `air.bwawan.com` for the UI and
+`air-api.bwawan.com` for the backend; a public UI marked as sample data; and agents
+that push the Terraform change and open its pull request in the owner's infrastructure
+repository, which the owner merges.
+Consequence: R8 no longer holds back the deployment beads or air-tq7.3, which the
+backend needs. The other airspace beads and the feature UI beads still wait.
+
+- Both deploy from `master` to DigitalOcean App Platform through the infrastructure
+  repository's Terraform, like the owner's other apps. They are two apps, so air still
+  never serves the UI (R12).
+- The deployed UI says "Sample data, not for navigation" on every screen. Neither host
+  lets search engines index it.
+- The minimal backend serves only what the UI's call needs, its health and version, and
+  no airspace route.
+- An exception to R4: an agent may push a branch to `brandoncorrea/infrastructure` and
+  open a pull request there. It does nothing else on GitHub outside air, and never
+  merges. It works in a fresh clone, not the owner's checkout, and commits as the
+  noreply address (R10). A plan that changes anything but air's resources isn't ready.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

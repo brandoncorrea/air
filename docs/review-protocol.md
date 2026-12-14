@@ -58,7 +58,8 @@ The reviewer runs the checks itself and does not take the author's word for them
    judgment call.
 8. **The gates themselves.** A change to anything that enforces these rules or decides
    what is deployed: CI workflows, `Makefile`, `.golangci.yml`, `.gremlins.yaml`,
-   `mutation/`, any `.gitattributes`, `ui/`'s Makefile, package files and lint,
+   `mutation/`, the mutation lock (`cmd/mutationlock/`, `internal/mutationlock/`),
+   `go.mod`, any `.gitattributes`, `ui/`'s Makefile, package files and lint,
    type-check and test configs, the Dockerfiles and `.dockerignore`s, `ui/nginx.conf`,
    the acceptance harness, `acceptance/pending`. Each one must be asked for by the bead
    or justified in the handover. Check that it doesn't loosen a gate for the code

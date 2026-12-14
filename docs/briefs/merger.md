@@ -65,8 +65,8 @@ next on the `master` the last one made.
      strict checks reject, like a tree holding a path twice or its entries out of Git's
      order. Through `go run`, any code but 0 shows as
      `exit status <code>`;
-   - each gate it lists is one the bead names or plainly calls for, like a make target
-     or a workflow;
+   - each gate it lists is one the bead names or plainly calls for, like a make target,
+     a workflow or a module in `go.mod`;
    - the diff of `CLAUDE.md` and `DECISIONS.md` changes neither a Safety Rule nor an
      owner ruling.
 3. **Build the candidate.** In your checkout, run `git merge --squash <branch>` as a

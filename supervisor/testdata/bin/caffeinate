@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stands in for caffeinate -s -w <pid>: logs its arguments and waits for that process.
+echo "$*" >>"$FAKE_STATE/caffeinate.calls"
+while kill -0 "$3" 2>/dev/null; do
+  /bin/sleep 0.1
+done

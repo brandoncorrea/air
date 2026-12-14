@@ -7,7 +7,41 @@ An open-source service that provides airspace data.
 - Go 1.27.5 or later
 - [golangci-lint](https://golangci-lint.run/docs/welcome/install/) 2.16.0
 - make
+- jq, for the supervisor's tests
 - On Linux, a C compiler, for `go test -race`
 
 `make check` runs the checks, and needs the network for `govulncheck`. `make mutate` runs
 mutation testing.
+
+## The Supervisor
+
+A launchd agent keeps the factory running while this Mac is on AC power and online. It
+holds `caffeinate -s`, keeps Remote Control running in the main checkout, and every two
+minutes starts the mayor as a background session if none is running and replaces it
+after a day. When the mayor it started stops, it resumes it, telling it to catch up only
+if a bead is in flight or mail has come since its last turn.
+
+```sh
+claude                          # once, in the main checkout, so Claude trusts it
+sh supervisor/install.sh        # from the main checkout; again to change a setting
+sh supervisor/uninstall.sh      # stops the agent, Remote Control and its mayor
+```
+
+It runs with the `PATH` `install.sh` ran with, which must find `claude`, `bd` and `jq`.
+Its logs are in `~/Library/Logs/air.supervisor/`. `install.sh` reads these settings
+from the environment:
+
+| Setting | Default |
+|---|---|
+| `AIR_SUPERVISOR_LABEL` | `air.supervisor` |
+| `AIR_CHECKOUT` | the main checkout |
+| `AIR_MAYOR_NAME` | `air-mayor` |
+| `AIR_MAYOR_PROMPT` | `/mayor` |
+| `AIR_MAYOR_CATCH_UP_PROMPT` | tells a resumed mayor to read what changed while it was stopped |
+| `AIR_MAYOR_MODEL` | the account's default model |
+| `AIR_MAYOR_MAX_AGE_SECONDS` | `86400` |
+| `AIR_REMOTE_CONTROL` | `claude remote-control --permission-mode bypassPermissions` |
+
+`go test -tags live -run TestLive -v -timeout 20m ./supervisor` runs the supervisor under
+launchd with stand-in names. It starts real sessions on Haiku, so it stays out of
+`make check`.

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Stands in for launchctl: logs each call, and an agent is loaded while
+# $FAKE_STATE/loaded exists. As the real one does, bootout returns before the agent has
+# stopped: it stays listed for one more print, or as many as $FAKE_STATE/stop-prints
+# holds, and bootstrap fails until it is gone.
+echo "$*" >>"$FAKE_STATE/launchctl.calls"
+loaded=$FAKE_STATE/loaded
+stopping=$FAKE_STATE/stopping
+case $1 in
+print)
+  if [ -e "$stopping" ]; then
+    prints=$(cat "$stopping")
+    if [ "$prints" -gt 1 ]; then
+      echo $((prints - 1)) >"$stopping"
+    else
+      rm "$stopping"
+    fi
+  elif [ ! -e "$loaded" ]; then
+    echo "Could not find service \"$2\" in domain" >&2
+    exit 113
+  fi
+  ;;
+bootstrap)
+  if [ -e "$loaded" ] || [ -e "$stopping" ]; then
+    echo "Bootstrap failed: 5: Input/output error" >&2
+    exit 5
+  fi
+  touch "$loaded"
+  ;;
+bootout)
+  if [ ! -e "$loaded" ]; then
+    echo "Boot-out failed: 3: No such process" >&2
+    exit 3
+  fi
+  rm "$loaded"
+  prints=1
+  [ ! -e "$FAKE_STATE/stop-prints" ] || prints=$(cat "$FAKE_STATE/stop-prints")
+  echo "$prints" >"$stopping"
+  ;;
+esac

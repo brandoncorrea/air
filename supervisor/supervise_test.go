@@ -1,0 +1,183 @@
+package supervisor_test
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	soon = 5 * time.Second
+	tick = 20 * time.Millisecond
+)
+
+// supervisor is supervise.sh running against the fakes, under stand-in settings.
+type supervisor struct {
+	*fakes
+
+	checkout string
+	settings map[string]string
+	cmd      *exec.Cmd
+	exited   chan error
+	stopped  bool
+}
+
+// startSupervisor starts supervise.sh with remoteControl standing in for Remote Control.
+func startSupervisor(t *testing.T, remoteControl string) *supervisor {
+	t.Helper()
+	readScripts(t)
+	s := &supervisor{
+		fakes:    newFakes(t),
+		checkout: t.TempDir(),
+		settings: standInSettings(t),
+		exited:   make(chan error, 1),
+	}
+	env := append(s.env(t), "AIR_CHECKOUT="+s.checkout, "AIR_REMOTE_CONTROL="+remoteControl)
+	for key, value := range s.settings {
+		env = append(env, key+"="+value)
+	}
+	log, err := os.Create(filepath.Join(s.state, "supervisor.log"))
+	require.NoError(t, err)
+	defer log.Close()
+
+	// Not CommandContext: its SIGKILL at the test's end would beat the SIGTERM in stop.
+	s.cmd = exec.Command("sh", "supervise.sh")
+	s.cmd.Env = env
+	s.cmd.Stdout = log
+	s.cmd.Stderr = log
+	// Its own process group, so the cleanup can end whatever it leaves behind.
+	s.cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	require.NoError(t, s.cmd.Start())
+	go func() { s.exited <- s.cmd.Wait() }()
+	t.Cleanup(func() {
+		s.stop(t)
+		err := syscall.Kill(-s.cmd.Process.Pid, syscall.SIGKILL)
+		if !errors.Is(err, syscall.ESRCH) {
+			require.NoError(t, err)
+		}
+	})
+	return s
+}
+
+// stop stops the supervisor as launchd does, with SIGTERM, and waits for it to exit.
+func (s *supervisor) stop(t *testing.T) {
+	t.Helper()
+	if s.stopped {
+		return
+	}
+	s.stopped = true
+	select {
+	case err := <-s.exited:
+		t.Logf("the supervisor had exited: %v", err)
+		return
+	default:
+	}
+	require.NoError(t, s.cmd.Process.Signal(syscall.SIGTERM))
+	select {
+	case err := <-s.exited:
+		t.Logf("the supervisor exited: %v", err)
+	case <-time.After(soon):
+		require.NoError(t, s.cmd.Process.Kill())
+		t.Fatalf("the supervisor was still running %v after SIGTERM", soon)
+	}
+}
+
+func (s *supervisor) log(t *testing.T) string {
+	t.Helper()
+	return s.read(t, "supervisor.log")
+}
+
+// remoteControlRuns are the lines the Remote Control stand-in logged, its directory and
+// pid, one for each time it started.
+func (s *supervisor) remoteControlRuns(t *testing.T) []string {
+	t.Helper()
+	return slices.Collect(strings.Lines(s.read(t, "remote-control.runs")))
+}
+
+func TestSuperviseHoldsTheMacAwakeOnACPowerWhileItRuns(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control 60")
+
+	require.Eventually(t, func() bool { return s.read(t, "caffeinate.calls") != "" }, soon, tick)
+	require.Equal(t, fmt.Sprintf("-s -w %d\n", s.cmd.Process.Pid), s.read(t, "caffeinate.calls"))
+}
+
+func TestSuperviseChecksTheMayorEveryTwoMinutes(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control 60")
+
+	require.Eventually(t, func() bool {
+		return strings.Count(s.read(t, "sleep.calls"), "\n") >= 2
+	}, soon, tick)
+	for pause := range strings.Lines(s.read(t, "sleep.calls")) {
+		require.Equal(t, "120\n", pause)
+	}
+	require.Equal(t, standInMayor, s.sessions(t)[0].Name)
+}
+
+func TestSuperviseRestartsRemoteControlInTheCheckoutAfterItExits(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control")
+
+	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 2 }, soon, tick)
+	for _, run := range s.remoteControlRuns(t) {
+		require.True(t, strings.HasPrefix(run, s.checkout+" "), run)
+	}
+	require.Contains(t, s.log(t), "): the supervisor started")
+	require.Contains(t, s.log(t), "): it exited with status 0")
+}
+
+func TestSuperviseLeavesNothingRunningOnceStopped(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control 60")
+	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) == 1 }, soon, tick)
+
+	s.stop(t)
+
+	require.Eventually(t, func() bool {
+		return errors.Is(syscall.Kill(-s.cmd.Process.Pid, 0), syscall.ESRCH)
+	}, soon, tick, "a process the supervisor started was still running")
+}
+
+func TestSuperviseKeepsCheckingTheMayorAfterACheckFails(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control 60")
+	s.touch(t, "agents-fails")
+
+	require.Eventually(t, func() bool {
+		return strings.Count(s.log(t), "could not list the sessions") >= 2
+	}, soon, tick)
+}
+
+func TestSuperviseWritesRemoteControlsOutputToItsOwnLog(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control 60")
+	remoteControlLog := filepath.Join(s.settings["AIR_SUPERVISOR_DIR"], "remote-control.log")
+
+	require.Eventually(t, func() bool {
+		output, err := os.ReadFile(remoteControlLog)
+		return err == nil && string(output) == "Remote Control is ready\n"
+	}, soon, tick)
+	require.NotContains(t, s.log(t), "Remote Control is ready")
+}
+
+func TestSupervisePausesBeforeRestartingRemoteControl(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control")
+
+	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 5 }, soon, tick)
+	runs := len(s.remoteControlRuns(t))
+	// Read after the runs: a pause is logged before the restart it precedes. The mayor's
+	// checks pause too, so there may be more.
+	pauses := strings.Count(s.read(t, "sleep.calls"), "120\n")
+	require.LessOrEqual(t, runs, pauses+1)
+}

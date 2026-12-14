@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stands in for bd, which finds the beads under .beads where it runs. Answers only
+# `bd list --status <statuses> --json`, from .beads/issues.json.
+if [ ! -d .beads ]; then
+  echo "Error: no beads database found" >&2
+  exit 1
+fi
+if [ "$1 $2 $4" != "list --status --json" ]; then
+  echo "fake bd: unexpected arguments: $*" >&2
+  exit 2
+fi
+jq --arg statuses "$3" '[.[] | select(.status | IN($statuses | split(",")[]))]' .beads/issues.json

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stands in for claude remote-control: logs where it ran and its pid, prints a banner,
+# then runs for the seconds given, or exits at once.
+echo "$PWD $$" >>"$FAKE_STATE/remote-control.runs"
+echo "Remote Control is ready"
+exec /bin/sleep "${1:-0}"

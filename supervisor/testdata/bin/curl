@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stands in for curl -s: the network is down while $FAKE_STATE/offline exists.
+if [ -e "$FAKE_STATE/offline" ]; then
+  exit 6
+fi

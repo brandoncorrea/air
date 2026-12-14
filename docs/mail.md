@@ -56,7 +56,8 @@ agents on this Mac, so a name says it is air's.
   `<time>-implementer-handover.md`:
   - the bead, the branch, its head commit, and the commit the checks ran on;
   - each acceptance criterion on the bead, with the command run and its result;
-  - each mutation survivor in the change, killed or justified;
+  - each `//nomutant` directive the change adds, with its reason, and the log of any
+    hand sweep of a shell script;
   - what couldn't be verified, and why;
   - the squash commit's subject, `<bead>: <summary>`.
 - **The branch stays on this machine.** Never push it. The reviewer and the merging

@@ -51,9 +51,10 @@ background session `impl-<bead>`. This file is the rest of your instructions.
    in with a merge commit, so the checks run on what `master` will be.
 2. Run `make check`. It must pass.
 3. Run `make mutate`, with its log in the mailbox's `files/`, named as `docs/mail.md`
-   says. Kill every survivor in
-   your change, or justify it in the handover. A survivor in domain logic is never
-   justified.
+   says. It fails on any survivor in your change: kill it with a test, or, outside
+   domain logic, mark it as `docs/standards/testing.md` says and name it in the
+   handover. `make mutate` can't mutate a shell script, so mutate each line you changed
+   in one by hand, run its tests against each mutant, and put the log in `files/`.
 4. Run the two `git diff … | grep` checks in the merging agent's step 2
    (`docs/briefs/merger.md`), with `HEAD` for `<branch>`, and the diff of `CLAUDE.md`
    and `DECISIONS.md` after them. Skip its `git worktree add`. Anything it would stop

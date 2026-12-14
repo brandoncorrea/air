@@ -169,7 +169,8 @@ Never share a design page or change who can see it: it is the owner's.
 At the end of each epic:
 
 1. A fresh agent that wrote none of the code checks the build on a clean clone against
-   the epic's acceptance criteria and its scenarios, and runs a full mutation run.
+   the epic's acceptance criteria and its scenarios, and runs the full mutation run,
+   `make mutate-all`.
 2. Report to the owner: how to run it, what is configurable, known issues, and the
    judgment calls logged since the last checkpoint.
 3. The owner checks its answers for places they know. That check is a bead labelled

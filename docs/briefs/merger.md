@@ -71,8 +71,7 @@ next on the `master` the last one made.
 4. **Check the candidate.** Until air-tq7.2 adds the GitHub Actions run J5 names, the
    checks run here. Run `make check`, then `make mutate`, and `make -C ui check` if the
    change touches `ui/`, each to the end, with its log in the mailbox's `files/`, named
-   as `docs/mail.md` says. Each must exit 0, and every survivor in the change must be
-   killed or justified in the handover. Note each one's exit code and time.
+   as `docs/mail.md` says. Each must exit 0. Note each one's exit code and time.
 5. **Land it, if every check passed.**
    - `git fetch origin`, and compare `origin/master` with the commit you started from:
      - Unchanged: `git push origin HEAD:master`.

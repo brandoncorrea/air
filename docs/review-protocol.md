@@ -35,8 +35,9 @@ The reviewer runs the checks itself and does not take the author's word for them
    (`docs/standards/airspace-data.md`).
 3. **Tests.** A unit test for every behavior added or changed, including one a scenario
    also covers. Tests that check behavior, not implementation. No duplicates of
-   existing tests. Then mutations: read the implementer's run and confirm every survivor
-   in the change is killed or properly justified (`docs/standards/testing.md`). Read the
+   existing tests. Then mutations: read the implementer's run, confirm it passed, and
+   check each `//nomutant` directive the change adds (`docs/standards/testing.md`); a
+   shell script, which the run can't mutate, needs the implementer's hand sweep. Read the
    branch's commits too: each behavior's test should arrive with or before the code that
    makes it pass (`CLAUDE.md`, Cardinal Rule 2). Check it by running a commit's tests
    against the code before that commit: they should fail. If they don't, or the commits were

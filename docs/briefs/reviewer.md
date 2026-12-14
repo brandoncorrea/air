@@ -38,9 +38,11 @@ mechanics.
 - Read the implementer's `make mutate` log in the mailbox's `files/` rather than
   repeating the run (`DECISIONS.md`, J5). Check that it ran on the head you review, or
   on a commit after which only Markdown changed
-  (`git diff --name-only <commit> <head>`), and that every survivor in the change is
-  killed or justified. Where you doubt a kill, apply that mutant by hand and run the
-  tests.
+  (`git diff --name-only <commit> <head>`), and that it passed. Read each `//nomutant`
+  directive the change adds: its reason must hold, and none may sit in domain logic.
+  Where you doubt a kill, apply that mutant by hand and run the tests. A shell script
+  has no mutants in `make mutate`: read the implementer's hand sweep of it, and add
+  mutants of your own where it looks thin.
 - Run the acceptance suite when the bead names a scenario or the change touches
   `acceptance/`.
 - For each acceptance criterion on the bead, establish for yourself whether it holds.

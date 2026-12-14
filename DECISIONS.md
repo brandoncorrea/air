@@ -170,6 +170,13 @@ images, so the same image runs locally and on App Platform. nginx sends
 infrastructure module learns which folder and Dockerfile to build, in place of a
 static-site mode, and that pull request is reworked before the owner merges it.
 
+**R17. Agents test the UI locally without asking, Docker included.** Owner: "It doesn't
+need to ask to test UI stuff locally."
+Consequence: an agent working on `ui/` may start Docker Desktop to build and run the UI's
+image without asking. An agent that started Docker quits it when it's done, since
+starting it also starts the owner's other projects' containers. Any other use of Docker
+still asks the owner.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

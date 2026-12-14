@@ -85,8 +85,15 @@ next on the `master` the last one made.
    - Write `<time>-merge-queue-merged.md`, beginning `**Merge queue**`: the new
      `master` commit, the `master` commit you checked on, the branch's head, and each
      check's command, exit code and time. Tell the implementer and `air-mayor`.
-   - `bd close <bead> --reason "merged as <sha>" --actor merge-queue`. If `bd` refuses,
-     leave the bead open and report why.
+   - Close the bead. `bd close` refuses an actor other than the bead's assignee, its
+     implementer, so take it over first, guarded on that assignee:
+
+     ```sh
+     bd update <bead> --if-assignee impl-<bead> --assignee merge-queue --actor merge-queue
+     bd close <bead> --reason "merged as <sha>" --actor merge-queue
+     ```
+
+     Never `--force` either. If `bd` refuses, leave the bead open and report why.
    - Remove your checkout with `git worktree remove --force`. Remove the implementer's
      `.worktrees/<bead>` and the reviewer's `.worktrees/review-<bead>` only once
      `git -C <path> status --short` prints nothing, and never with `--force`. Leave one

@@ -98,15 +98,16 @@ func newLiveSupervisor(t *testing.T) *liveSupervisor {
 	}
 	require.NoFileExists(t, s.plist, "another live test's agent is installed")
 	// A killed run reaches no cleanup, and launchd would keep the supervisor running.
-	guardInstallation(t, s.env, liveLabel)
+	// Before cleanUp is registered, which boots out liveLabel: this refuses the real one.
+	require.NoError(t, guardInstallation(t, s.env, liveLabel))
 	t.Cleanup(func() { s.cleanUp(t) })
 	return s
 }
 
 func (s *liveSupervisor) run(t *testing.T, script string) {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "sh", script)
-	cmd.Env = s.env
+	cmd, err := scriptCommand(t.Context(), s.env, script)
+	require.NoError(t, err)
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(out))
 }

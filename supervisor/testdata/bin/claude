@@ -17,8 +17,11 @@ agents)
     echo "Error: daemon unreachable" >&2
     exit 1
   fi
-  # A stopped session leaves the list; one resumed from an unknown id stays, with no pid.
-  jq '[.[] | select(.stopped | not) | del(.stopped)]' "$sessions"
+  # A stopped session leaves the list unless --all asks for it; one resumed from an
+  # unknown id stays, with no pid.
+  all=false
+  [ "${3-}" != --all ] || all=true
+  jq --argjson all "$all" '[.[] | select($all or (.stopped | not)) | del(.stopped)]' "$sessions"
   exit
   ;;
 stop)
@@ -28,6 +31,10 @@ stop)
   fi
   update --arg id "$2" 'map(if .id == $id then .stopped = true | .pid = null else . end)'
   echo "stopped $2"
+  exit
+  ;;
+rm)
+  update --arg id "$2" 'map(select(.id != $id))'
   exit
   ;;
 esac

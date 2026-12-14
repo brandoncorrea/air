@@ -1,10 +1,14 @@
 package supervisor_test
 
 import (
+	"cmp"
+	"context"
 	"encoding/json/v2"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -92,13 +96,108 @@ func (f *fakes) claudeCalls(t *testing.T) []call {
 	return calls
 }
 
+// What the scripts take by default: the supervisor that keeps the real mayor running, and
+// that mayor (O1 for air-tq7.11).
+const (
+	realLabel         = "air.supervisor"
+	realMayor         = "air-mayor"
+	realPrompt        = "/mayor"
+	realRemoteControl = "claude remote-control --permission-mode bypassPermissions"
+	realCatchUp       = "The supervisor resumed you after you stopped while idle. " +
+		"Read what changed while you were stopped: the beads in flight, each one's phase, " +
+		"and the mailbox files newer than your last turn. Act on what is new, restart the " +
+		"stall watcher if agents are working, then end your turn."
+)
+
+// refuseRealLabel refuses a label under which install.sh or uninstall.sh would act on the
+// real supervisor: they take an empty one to mean it, macOS finds its plist and logs by a
+// name in any case, and they build those paths from the label, so one with a "/" may too.
+func refuseRealLabel(label string) error {
+	if label == "" || strings.EqualFold(label, realLabel) || strings.Contains(label, "/") {
+		return fmt.Errorf("a test may not act under AIR_SUPERVISOR_LABEL %q: the real supervisor is %s",
+			label, realLabel)
+	}
+	return nil
+}
+
+// refuseRealMayor refuses settings under which install.sh would install the real mayor, or
+// run the real Remote Control: it takes an empty one to mean the real value.
+func refuseRealMayor(settings map[string]string) error {
+	return cmp.Or(
+		refuseRealValue(settings, "AIR_MAYOR_NAME", equals(realMayor)),
+		refuseRealValue(settings, "AIR_MAYOR_PROMPT", runsMayor),
+		refuseRealValue(settings, "AIR_REMOTE_CONTROL", runsClaude),
+		refuseRealValue(settings, "AIR_MAYOR_CATCH_UP_PROMPT", actsAsMayor),
+	)
+}
+
+func equals(real string) func(string) bool {
+	return func(value string) bool { return value == real }
+}
+
+// runsMayor is true of any prompt that runs the mayor skill, with arguments too.
+func runsMayor(prompt string) bool {
+	words := strings.Fields(prompt)
+	return len(words) > 0 && words[0] == realPrompt
+}
+
+// actsAsMayor is true of a catch-up prompt that sets a resumed session to the mayor's work.
+func actsAsMayor(prompt string) bool {
+	return strings.Contains(prompt, realCatchUp) || runsMayor(prompt)
+}
+
+// runsClaude is true of any command that names claude, by a path too.
+func runsClaude(command string) bool {
+	return slices.ContainsFunc(strings.Fields(command), func(word string) bool {
+		return filepath.Base(word) == "claude"
+	})
+}
+
+func refuseRealValue(settings map[string]string, name string, isReal func(string) bool) error {
+	if value := settings[name]; value == "" || isReal(value) {
+		return fmt.Errorf("a test may not install with %s %q: it would be the real mayor's", name, value)
+	}
+	return nil
+}
+
+// environment maps the variables cmd would run with, where a later setting wins.
+func environment(cmd *exec.Cmd) map[string]string {
+	variables := map[string]string{}
+	for _, variable := range cmd.Environ() {
+		name, value, _ := strings.Cut(variable, "=")
+		variables[name] = value
+	}
+	return variables
+}
+
+// scriptCommand is how a test runs a script by name. It refuses to run install.sh or
+// uninstall.sh under the real label, and install.sh with the real mayor's settings.
+func scriptCommand(ctx context.Context, env []string, script string) (*exec.Cmd, error) {
+	cmd := exec.CommandContext(ctx, "sh", script)
+	cmd.Env = env
+	settings := environment(cmd)
+	var err error
+	switch filepath.Base(script) {
+	case "install.sh":
+		err = cmp.Or(refuseRealLabel(settings["AIR_SUPERVISOR_LABEL"]), refuseRealMayor(settings))
+	case "uninstall.sh":
+		err = refuseRealLabel(settings["AIR_SUPERVISOR_LABEL"])
+	}
+	if err != nil {
+		return nil, err
+	}
+	return cmd, nil
+}
+
 // run runs a script from this directory with the fakes first on its path, and
 // returns what it printed.
 func run(t *testing.T, env []string, script string) (string, error) {
 	t.Helper()
 	readScripts(t)
-	cmd := exec.CommandContext(t.Context(), "sh", script)
-	cmd.Env = env
+	cmd, err := scriptCommand(t.Context(), env, script)
+	if err != nil {
+		return "", err
+	}
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }

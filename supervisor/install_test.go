@@ -256,38 +256,137 @@ func TestInstallGivesUpOnAnAgentThatTakesOver30SecondsToStop(t *testing.T) {
 	require.NotContains(t, i.read(t, "launchctl.calls"), "bootstrap")
 }
 
-func TestInstallRunsTheRealMayorFromTheMainCheckoutByDefault(t *testing.T) {
+func TestInstallRunsTheMayorFromTheMainCheckoutByDefault(t *testing.T) {
 	t.Parallel()
 	i := newInstallation(t)
-	i.settings = nil
-	// These are the real names, so only the stand-in launchctl may see them (O1).
-	launchctl := exec.CommandContext(t.Context(), "sh", "-c", "command -v launchctl")
-	launchctl.Env = i.env(t)
-	found, err := launchctl.Output()
-	require.NoError(t, err)
-	standIn, err := filepath.Abs(filepath.Join("testdata", "bin", "launchctl"))
-	require.NoError(t, err)
-	require.Equal(t, standIn+"\n", string(found))
+	delete(i.settings, "AIR_CHECKOUT")
+	delete(i.settings, "AIR_MAYOR_MODEL")
 
 	i.install(t)
 
 	worktrees, err := exec.CommandContext(t.Context(), "git", "worktree", "list", "--porcelain").Output()
 	require.NoError(t, err)
 	mainCheckout := strings.TrimPrefix(strings.SplitN(string(worktrees), "\n", 2)[0], "worktree ")
-	settings := readLaunchAgent(t,
-		filepath.Join(i.home, "Library", "LaunchAgents", "air.supervisor.plist")).EnvironmentVariables
+	settings := readLaunchAgent(t, i.plist()).EnvironmentVariables
 	require.Equal(t, mainCheckout, settings["AIR_CHECKOUT"])
-	require.Equal(t, "air-mayor", settings["AIR_MAYOR_NAME"])
-	require.Equal(t, "/mayor", settings["AIR_MAYOR_PROMPT"])
-	require.Equal(t, "The supervisor resumed you after you stopped while idle. "+
-		"Read what changed while you were stopped: the beads in flight, each one's phase, "+
-		"and the mailbox files newer than your last turn. Act on what is new, restart the "+
-		"stall watcher if agents are working, then end your turn.",
-		settings["AIR_MAYOR_CATCH_UP_PROMPT"])
 	require.Empty(t, settings["AIR_MAYOR_MODEL"])
 	require.Equal(t, "86400", settings["AIR_MAYOR_MAX_AGE_SECONDS"])
-	require.Equal(t, "claude remote-control --permission-mode bypassPermissions",
-		settings["AIR_REMOTE_CONTROL"])
+}
+
+func TestNoTestRunsInstallOrUninstallUnderTheRealLabel(t *testing.T) {
+	t.Parallel()
+	for _, script := range []string{"install.sh", "uninstall.sh"} {
+		for name, settings := range map[string][]string{
+			"with no label":            nil,
+			"with an empty label":      {"AIR_SUPERVISOR_LABEL="},
+			"under the real label":     {"AIR_SUPERVISOR_LABEL=" + realLabel},
+			"under it in another case": {"AIR_SUPERVISOR_LABEL=Air.Supervisor"},
+			"under a path to it":       {"AIR_SUPERVISOR_LABEL=./" + realLabel},
+			"under its log directory":  {"AIR_SUPERVISOR_LABEL=" + realLabel + "/"},
+		} {
+			t.Run(script+" "+name, func(t *testing.T) {
+				t.Parallel()
+				i := newInstallation(t)
+
+				_, err := run(t, append(i.env(t), settings...), script)
+
+				require.ErrorContains(t, err, "a test may not act under AIR_SUPERVISOR_LABEL")
+				require.Empty(t, i.read(t, "launchctl.calls"))
+			})
+		}
+	}
+}
+
+func TestNoTestInstallsWithTheRealMayorsSettings(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct{ setting, value string }{
+		"under no name":                      {"AIR_MAYOR_NAME", ""},
+		"under the mayor's name":             {"AIR_MAYOR_NAME", realMayor},
+		"with no prompt":                     {"AIR_MAYOR_PROMPT", ""},
+		"with the mayor's prompt":            {"AIR_MAYOR_PROMPT", realPrompt},
+		"with the mayor's prompt and more":   {"AIR_MAYOR_PROMPT", " " + realPrompt + " take over"},
+		"with no Remote Control command":     {"AIR_REMOTE_CONTROL", ""},
+		"with the real Remote Control":       {"AIR_REMOTE_CONTROL", realRemoteControl},
+		"with the real one by its path":      {"AIR_REMOTE_CONTROL", "/opt/bin/claude remote-control"},
+		"with the real one wrapped":          {"AIR_REMOTE_CONTROL", "caffeinate -i claude remote-control"},
+		"with no catch-up prompt":            {"AIR_MAYOR_CATCH_UP_PROMPT", ""},
+		"with the default catch-up and more": {"AIR_MAYOR_CATCH_UP_PROMPT", "Note this. " + realCatchUp},
+		"with a catch-up that runs /mayor":   {"AIR_MAYOR_CATCH_UP_PROMPT", realPrompt + " take over"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			i := newInstallation(t)
+			i.settings[c.setting] = c.value
+
+			_, err := i.runScript(t, "install.sh")
+
+			require.ErrorContains(t, err, "a test may not install with "+c.setting)
+			require.Empty(t, i.read(t, "launchctl.calls"))
+		})
+	}
+}
+
+// copyNamingStandIns copies a script, naming each stand-in where it names a real value, so
+// that its defaults can be watched without running anything under them.
+func copyNamingStandIns(t *testing.T, script string, standIns map[string]string) string {
+	t.Helper()
+	readScripts(t)
+	original, err := os.ReadFile(script)
+	require.NoError(t, err)
+	renamed := string(original)
+	for value, standIn := range standIns {
+		require.Contains(t, renamed, value)
+		renamed = strings.ReplaceAll(renamed, value, standIn)
+	}
+	copied := filepath.Join(t.TempDir(), script)
+	require.NoError(t, os.WriteFile(copied, []byte(renamed), 0o600))
+	return copied
+}
+
+// runCopy runs a copy from copyNamingStandIns, which names no real value to refuse.
+func (i *installation) runCopy(t *testing.T, path string) (string, error) {
+	t.Helper()
+	cmd := exec.CommandContext(t.Context(), "sh", path)
+	cmd.Env = i.environ(t)
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
+func TestInstallAndUninstallDefaultToTheRealSupervisorAndMayor(t *testing.T) {
+	t.Parallel()
+	i := newInstallation(t)
+	for _, setting := range []string{
+		"AIR_SUPERVISOR_LABEL", "AIR_MAYOR_NAME", "AIR_MAYOR_PROMPT", "AIR_REMOTE_CONTROL",
+		"AIR_MAYOR_CATCH_UP_PROMPT",
+	} {
+		delete(i.settings, setting)
+	}
+
+	out, err := i.runCopy(t, copyNamingStandIns(t, "install.sh", map[string]string{
+		realLabel:         standInLabel,
+		realMayor:         standInMayor,
+		realPrompt:        "Reply ok.",
+		realRemoteControl: "remote-control 60",
+		// What the default tells a resumed mayor to do.
+		"Act on what is new, restart the stall watcher": "Do nothing",
+	}))
+
+	require.NoError(t, err, out)
+	agent := readLaunchAgent(t, i.plist())
+	require.Equal(t, standInLabel, agent.Label)
+	require.Equal(t, standInMayor, agent.EnvironmentVariables["AIR_MAYOR_NAME"])
+	require.Equal(t, "Reply ok.", agent.EnvironmentVariables["AIR_MAYOR_PROMPT"])
+	require.Equal(t, "remote-control 60", agent.EnvironmentVariables["AIR_REMOTE_CONTROL"])
+	require.Equal(t, strings.Replace(realCatchUp,
+		"Act on what is new, restart the stall watcher", "Do nothing", 1),
+		agent.EnvironmentVariables["AIR_MAYOR_CATCH_UP_PROMPT"])
+
+	out, err = i.runCopy(t, copyNamingStandIns(t, "uninstall.sh",
+		map[string]string{realLabel: standInLabel}))
+
+	require.NoError(t, err, out)
+	require.Contains(t, i.read(t, "launchctl.calls"), "bootout "+standInService()+"\n")
+	require.NoFileExists(t, i.plist())
 }
 
 func TestUninstallStopsTheAgentAndOnlyTheMayorItStarted(t *testing.T) {
@@ -370,18 +469,19 @@ func TestUninstallReportsAMayorItCouldNotStop(t *testing.T) {
 
 // A test guards what it installs, so that a killed run leaves no mayor for the next to
 // take as its own.
-func TestTheGuardOfAnInstallationStopsItsMayorAndRemovesItsLogs(t *testing.T) {
+func TestTheGuardOfAnInstallationRemovesOnlyItsMayorAndItsLogs(t *testing.T) {
 	t.Parallel()
 	i := newInstallation(t)
 
 	t.Run("a test that guards, then installs", func(t *testing.T) {
 		// With no label set, so only the one it is given can name what it uninstalls.
-		guardInstallation(t, i.env(t), standInLabel)
+		require.NoError(t, guardInstallation(t, i.env(t), standInLabel))
 		i.install(t)
 		i.keepMayor(t)
+		i.setSessions(t, append(i.sessions(t), mayorTheOwnerStarted())...)
 	})
 
-	require.Nil(t, i.sessions(t)[0].PID, "the mayor was still running")
+	require.Equal(t, []session{mayorTheOwnerStarted()}, i.sessions(t))
 	require.NoFileExists(t, i.plist())
 	require.NoDirExists(t, filepath.Join(i.home, "Library", "Logs", standInLabel))
 }
@@ -394,22 +494,32 @@ func TestTheGuardOfAnInstallationKeepsTheRecordOfAMayorItCouldNotStop(t *testing
 	i.touch(t, "agents-fails")
 
 	t.Run("a test that guards", func(t *testing.T) {
-		guardInstallation(t, i.environ(t), standInLabel)
+		require.NoError(t, guardInstallation(t, i.environ(t), standInLabel))
 	})
 
 	require.FileExists(t, filepath.Join(i.home, "Library", "Logs", standInLabel, "mayor"))
 }
 
-// uninstall.sh takes no label to mean the real supervisor's (O1).
-func TestTheGuardOfAnInstallationWithNoLabelUninstallsNothing(t *testing.T) {
+func TestNoTestGuardsAnInstallationUnderTheRealLabel(t *testing.T) {
 	t.Parallel()
-	i := newInstallation(t)
-	readScripts(t)
-	cmd := exec.CommandContext(t.Context(), "sh", "-c", uninstallOnceReleased, "sh", "")
-	cmd.Env = i.env(t)
+	for name, label := range map[string]string{
+		"with no label":            "",
+		"under the real label":     realLabel,
+		"under it in another case": "Air.Supervisor",
+		"under a path to it":       "./" + realLabel,
+		"under its log directory":  realLabel + "/",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			i := newInstallation(t)
 
-	out, err := cmd.CombinedOutput()
+			t.Run("a test that guards", func(t *testing.T) {
+				err := guardInstallation(t, i.env(t), label)
 
-	require.Error(t, err, string(out))
-	require.Empty(t, i.read(t, "launchctl.calls"))
+				require.ErrorContains(t, err, "a test may not act under AIR_SUPERVISOR_LABEL")
+			})
+
+			require.Empty(t, i.read(t, "launchctl.calls"))
+		})
+	}
 }

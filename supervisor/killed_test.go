@@ -33,17 +33,30 @@ func guard(t *testing.T, env []string, script string, args ...string) io.Writer 
 	return stdin
 }
 
-// uninstallOnceReleased uninstalls the supervisor under the label it is given, and then
-// removes its logs. It fails on an empty label, which uninstall.sh would take to mean the
-// real supervisor's.
-const uninstallOnceReleased = `read -r _; AIR_SUPERVISOR_LABEL=${1:?} sh uninstall.sh && ` +
-	`rm -rf "$HOME/Library/Logs/$1"`
+// uninstallOnceReleased uninstalls the supervisor under the label it is given, removes
+// the mayor it recorded from claude's list, by that mayor's session id, and then removes
+// its logs. It keeps the logs, and so the record, of a mayor it could not stop.
+const uninstallOnceReleased = `read -r _
+AIR_SUPERVISOR_LABEL=$1 sh uninstall.sh || exit 0
+logs=$HOME/Library/Logs/$1
+if [ -f "$logs/mayor" ]; then
+  read -r session _ <"$logs/mayor"
+  id=$(claude agents --json --all | jq -r --arg session "$session" \
+    '.[] | select(.sessionId == $session) | .id')
+  [ -z "$id" ] || claude rm "$id"
+fi
+rm -rf "$logs"`
 
 // guardInstallation uninstalls the supervisor under label, which stops the mayor it
-// started, and removes its logs, once the test ends or its binary dies.
-func guardInstallation(t *testing.T, env []string, label string) {
+// started, and removes that mayor and the logs, once the test ends or its binary dies. It
+// refuses the real label before it starts anything.
+func guardInstallation(t *testing.T, env []string, label string) error {
 	t.Helper()
+	if err := refuseRealLabel(label); err != nil {
+		return err
+	}
 	guard(t, env, uninstallOnceReleased, label)
+	return nil
 }
 
 // hangs is set in a test binary that is to start a supervisor and wait to be killed.

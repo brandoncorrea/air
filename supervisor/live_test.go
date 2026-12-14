@@ -97,6 +97,8 @@ func newLiveSupervisor(t *testing.T) *liveSupervisor {
 		service: fmt.Sprintf("gui/%d/%s", os.Getuid(), liveLabel),
 	}
 	require.NoFileExists(t, s.plist, "another live test's agent is installed")
+	// A killed run reaches no cleanup, and launchd would keep the supervisor running.
+	guardInstallation(t, s.env, liveLabel)
 	t.Cleanup(func() { s.cleanUp(t) })
 	return s
 }

@@ -103,11 +103,17 @@ func (i *installation) uninstall(t *testing.T) {
 
 func (i *installation) runScript(t *testing.T, script string) (string, error) {
 	t.Helper()
+	return run(t, i.environ(t), script)
+}
+
+// environ is what the scripts run with: the fakes and the settings.
+func (i *installation) environ(t *testing.T) []string {
+	t.Helper()
 	env := i.env(t)
 	for key, value := range i.settings {
 		env = append(env, key+"="+value)
 	}
-	return run(t, env, script)
+	return env
 }
 
 // keepMayor runs keep-mayor.sh as the installed agent would, with its environment.
@@ -360,4 +366,50 @@ func TestUninstallReportsAMayorItCouldNotStop(t *testing.T) {
 
 	require.Error(t, err)
 	require.Contains(t, out, "could not stop the mayor (session "+started.SessionID+")")
+}
+
+// A test guards what it installs, so that a killed run leaves no mayor for the next to
+// take as its own.
+func TestTheGuardOfAnInstallationStopsItsMayorAndRemovesItsLogs(t *testing.T) {
+	t.Parallel()
+	i := newInstallation(t)
+
+	t.Run("a test that guards, then installs", func(t *testing.T) {
+		// With no label set, so only the one it is given can name what it uninstalls.
+		guardInstallation(t, i.env(t), standInLabel)
+		i.install(t)
+		i.keepMayor(t)
+	})
+
+	require.Nil(t, i.sessions(t)[0].PID, "the mayor was still running")
+	require.NoFileExists(t, i.plist())
+	require.NoDirExists(t, filepath.Join(i.home, "Library", "Logs", standInLabel))
+}
+
+func TestTheGuardOfAnInstallationKeepsTheRecordOfAMayorItCouldNotStop(t *testing.T) {
+	t.Parallel()
+	i := newInstallation(t)
+	i.install(t)
+	i.keepMayor(t)
+	i.touch(t, "agents-fails")
+
+	t.Run("a test that guards", func(t *testing.T) {
+		guardInstallation(t, i.environ(t), standInLabel)
+	})
+
+	require.FileExists(t, filepath.Join(i.home, "Library", "Logs", standInLabel, "mayor"))
+}
+
+// uninstall.sh takes no label to mean the real supervisor's (O1).
+func TestTheGuardOfAnInstallationWithNoLabelUninstallsNothing(t *testing.T) {
+	t.Parallel()
+	i := newInstallation(t)
+	readScripts(t)
+	cmd := exec.CommandContext(t.Context(), "sh", "-c", uninstallOnceReleased, "sh", "")
+	cmd.Env = i.env(t)
+
+	out, err := cmd.CombinedOutput()
+
+	require.Error(t, err, string(out))
+	require.Empty(t, i.read(t, "launchctl.calls"))
 }

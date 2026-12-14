@@ -48,23 +48,21 @@ func startSupervisor(t *testing.T, remoteControl string) *supervisor {
 	log, err := os.Create(filepath.Join(s.state, "supervisor.log"))
 	require.NoError(t, err)
 	defer log.Close()
+	// Registered before the stop, so it ends what that leaves behind.
+	group := guard(t, nil, `read -r group; read -r _; kill -s KILL -- "-$group"`)
 
 	// Not CommandContext: its SIGKILL at the test's end would beat the SIGTERM in stop.
 	s.cmd = exec.Command("sh", "supervise.sh")
 	s.cmd.Env = env
 	s.cmd.Stdout = log
 	s.cmd.Stderr = log
-	// Its own process group, so the cleanup can end whatever it leaves behind.
+	// Its own process group, so the guard can end all of it.
 	s.cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	require.NoError(t, s.cmd.Start())
 	go func() { s.exited <- s.cmd.Wait() }()
-	t.Cleanup(func() {
-		s.stop(t)
-		err := syscall.Kill(-s.cmd.Process.Pid, syscall.SIGKILL)
-		if !errors.Is(err, syscall.ESRCH) {
-			require.NoError(t, err)
-		}
-	})
+	t.Cleanup(func() { s.stop(t) })
+	_, err = fmt.Fprintln(group, s.cmd.Process.Pid)
+	require.NoError(t, err)
 	return s
 }
 

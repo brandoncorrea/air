@@ -15,9 +15,13 @@ type Change struct {
 	Paths []string
 	// Pending is acceptance/pending where the branch left master and at its head.
 	Pending Versions
-	// SettingsReplaced reports that the head holds, at exactly .claude/settings.json,
-	// anything but one regular file: a symlink, say, or a second entry.
+	// SettingsReplaced reports that the first entry the head holds at exactly
+	// .claude/settings.json isn't a regular file: a symlink, say. Only Duplicates
+	// refuses a second entry there.
 	SettingsReplaced bool
+	// Duplicates are the paths at which the head's tree holds more than one entry. Git
+	// can write such a tree, though no index holds one, and a merge lands the last entry.
+	Duplicates []string
 }
 
 // Versions are a file where the branch left master and at its head.
@@ -75,9 +79,13 @@ func gates() []string {
 	return []string{"GNUmakefile", "Makefile", ".golangci", ".gremlins", ".github"}
 }
 
-// Judge refuses each path the branch may not change, given its bead's labels.
+// Judge refuses each path the branch may not change, given its bead's labels, and each
+// path its head holds more than once, whatever the labels.
 func Judge(change Change, labels []string) Verdict {
 	var verdict Verdict
+	for _, path := range change.Duplicates {
+		verdict.Refusals = append(verdict.Refusals, Refusal{Path: path, Reason: HeldMoreThanOnce})
+	}
 	for _, path := range change.Paths {
 		if reason, isRefused := reasonToRefuse(path, change, labels); isRefused {
 			verdict.Refusals = append(verdict.Refusals, Refusal{Path: path, Reason: reason})

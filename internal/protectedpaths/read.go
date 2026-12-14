@@ -41,23 +41,27 @@ func Read(ctx context.Context, base, head string) (Change, error) {
 	if err != nil {
 		return Change{}, err
 	}
-	// --full-tree: the path is from the repository's root, whatever folder this runs in.
-	settings, err := git(ctx, "ls-tree", "--full-tree", "-z", headCommit, "--", sharedSettings)
+	settings, err := lsTree(ctx, headCommit, "--", sharedSettings)
+	if err != nil {
+		return Change{}, err
+	}
+	duplicates, err := duplicatesAt(ctx, headCommit)
 	if err != nil {
 		return Change{}, err
 	}
 	return Change{
-		SettingsReplaced: isNotOneRegularFile(settings),
+		SettingsReplaced: firstEntryIsNotARegularFile(settings),
 		Paths:            strings.FieldsFunc(names, func(r rune) bool { return r == 0 }),
 		Pending:          Versions{Before: before, After: after},
+		Duplicates:       duplicates,
 	}, nil
 }
 
-// isNotOneRegularFile reports whether git ls-tree -z lists, at one path, anything but
-// nothing or one regular file. A tree can hold a path twice, and a merge keeps the last.
-func isNotOneRegularFile(listing string) bool {
-	entries := strings.Count(listing, "\x00")
-	return entries > 1 || entries == 1 && !strings.HasPrefix(listing, regularFile)
+// firstEntryIsNotARegularFile reports whether git ls-tree -z lists an entry at one path,
+// the first of which isn't a regular file. Judge refuses a second as a duplicate
+// (air-tq7.19 D1).
+func firstEntryIsNotARegularFile(listing string) bool {
+	return listing != "" && !strings.HasPrefix(listing, regularFile)
 }
 
 // commitOf resolves a revision to its commit's id once, so every later read sees the same
@@ -71,7 +75,7 @@ func commitOf(ctx context.Context, revision string) (string, error) {
 }
 
 func pendingAt(ctx context.Context, commit string) (Version, error) {
-	entry, err := git(ctx, "ls-tree", "-z", commit, "--", pendingList)
+	entry, err := lsTree(ctx, commit, "--", pendingList)
 	if err != nil {
 		return Version{}, err
 	}
@@ -86,6 +90,31 @@ func pendingAt(ctx context.Context, commit string) (Version, error) {
 		return Version{}, err
 	}
 	return Version{Text: text, IsRegularFile: true}, nil
+}
+
+// duplicatesAt lists each path at which the commit's tree holds more than one entry, a
+// file and a folder with one name included.
+func duplicatesAt(ctx context.Context, commit string) ([]string, error) {
+	// -t lists each folder as well as what it holds.
+	listing, err := lsTree(ctx, "-r", "-t", "--name-only", commit)
+	if err != nil {
+		return nil, err
+	}
+	entries := map[string]int{}
+	var duplicates []string
+	for _, path := range strings.FieldsFunc(listing, func(r rune) bool { return r == 0 }) {
+		entries[path]++
+		if entries[path] == 2 {
+			duplicates = append(duplicates, path)
+		}
+	}
+	return duplicates, nil
+}
+
+// lsTree runs git ls-tree -z from the repository's root: without --full-tree, Git reads
+// a path as relative to the folder this runs in, and lists only that folder.
+func lsTree(ctx context.Context, args ...string) (string, error) {
+	return git(ctx, append([]string{"ls-tree", "--full-tree", "-z"}, args...)...)
 }
 
 func git(ctx context.Context, args ...string) (string, error) {

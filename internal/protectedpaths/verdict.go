@@ -34,6 +34,7 @@ const (
 	ScenarioFile          Reason = "a scenario file, which only the owner's acceptance session changes"
 	RulesUnderAnotherName Reason = "a name this Mac takes for CLAUDE.md or DECISIONS.md"
 	InPlaceOfAFolder      Reason = "in the place of a folder that holds protected paths"
+	HeldMoreThanOnce      Reason = "more than one entry at this path, which git fsck reports"
 )
 
 // String writes each path escaped to ASCII, so a ligature can't pass for the letters it

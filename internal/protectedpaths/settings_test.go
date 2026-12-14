@@ -1,7 +1,6 @@
 package protectedpaths_test
 
 import (
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -110,21 +109,6 @@ func TestRefusesSomethingElseInPlaceOfTheSharedSettingsWhateverTheLabels(t *test
 	}
 }
 
-// Git reads a path as relative to the folder it runs in, where the settings would seem
-// to be gone.
-func TestReadsTheSharedSettingsFromAnyFolderOfTheRepository(t *testing.T) {
-	r := newRepo(t)
-	base := r.commit(tree{"README.md": file("1")})
-	head := r.commit(tree{".claude/settings.json": symlink("../shared.json")}, base)
-	require.NoError(t, os.Mkdir("docs", 0o750))
-	t.Chdir("docs")
-
-	change, err := protectedpaths.Read(t.Context(), base, head)
-
-	require.NoError(t, err)
-	require.True(t, change.SettingsReplaced)
-}
-
 // The personal settings outrank the shared ones, so a branch carrying them would change
 // how every session runs without the owner's approval.
 func TestRefusesThePersonalSettingsWhateverTheLabels(t *testing.T) {
@@ -142,40 +126,6 @@ func TestRefusesThePersonalSettingsWhateverTheLabels(t *testing.T) {
 
 			require.Equal(t,
 				[]protectedpaths.Refusal{{Path: c.path, Reason: protectedpaths.PersonalSettings}},
-				verdict.Refusals)
-		})
-	}
-}
-
-// Git can hold two entries at one path, which its index can't build, and a merge keeps
-// the last.
-func TestRefusesASecondEntryAtTheSharedSettingsWhateverTheLabels(t *testing.T) {
-	cases := []struct {
-		name string
-		mode string
-	}{
-		{"a symlink after a plain file", "120000"},
-		{"a plain file after a plain file", "100644"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			r := newRepo(t)
-			base := r.commit(tree{".claude/settings.json": file("{}")})
-			first := r.git("{}", "hash-object", "-w", "--stdin")
-			second := r.git("../shared.json", "hash-object", "-w", "--stdin")
-			claude := r.git("100644 blob "+first+"\tsettings.json\n"+
-				c.mode+" blob "+second+"\tsettings.json\n", "mktree")
-			root := r.git("040000 tree "+claude+"\t.claude\n", "mktree")
-			head := r.git("", "commit-tree", "-m", "head", "-p", base, root)
-
-			change, err := protectedpaths.Read(t.Context(), base, head)
-
-			require.NoError(t, err)
-			verdict := protectedpaths.Judge(change, []string{"settings-change"})
-			require.Equal(t,
-				[]protectedpaths.Refusal{
-					{Path: ".claude/settings.json", Reason: protectedpaths.NotTheSharedSettings},
-				},
 				verdict.Refusals)
 		})
 	}

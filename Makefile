@@ -11,7 +11,7 @@ check:
 	go tool govulncheck ./...
 
 mutate:
-	sh mutation/changed.sh $(BASE)
+	go run ./cmd/mutationlock sh mutation/changed.sh $(BASE)
 
 mutate-all:
-	go tool gremlins unleash
+	go run ./cmd/mutationlock go tool gremlins unleash

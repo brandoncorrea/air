@@ -29,8 +29,10 @@ rules most worth a test.
 
 ## Tools
 
-- **Mutation testing:** `make mutate-all`, or `go tool gremlins unleash ./<pkg>` for one
-  package. A mutant that survives in domain logic is a missing test.
+- **Mutation testing:** `make mutate-all`, or
+  `go run ./cmd/mutationlock go tool gremlins unleash ./<pkg>` for one package, each
+  waiting its turn (`docs/standards/testing.md`). A mutant that survives in domain
+  logic is a missing test.
 - **Fuzzing,** for every decoder of untrusted input:
   `go test ./<pkg> -run '^$' -fuzz FuzzName -fuzztime 30s`. A crash the fuzzer finds
   becomes a regular test.

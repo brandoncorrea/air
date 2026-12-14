@@ -89,6 +89,11 @@ lives, or that no test runs, survives and fails the run.
 - **`make mutate-all`** mutates everything, at each checkpoint. It catches what
   `make mutate` can't, like a change in one package, a test support package included,
   that lets a mutant in another survive.
+- **One run at a time.** Both take the lock `mutation.lock`, in the repository's shared
+  git directory, so runs in every worktree take turns. A run that finds it held waits,
+  naming the run that holds it. Run gremlins only through them or
+  `go run ./cmd/mutationlock`, and leave the file in place: the next run would start
+  beside the one holding it.
 - **Kill a survivor with a test.** Outside domain logic, one no test can kill, like an
   equivalent mutant, takes a `//nomutant:<type> <why>` directive on its line, and the
   handover names it.

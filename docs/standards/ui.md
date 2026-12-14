@@ -8,6 +8,8 @@
   unknown too.
 - **Show a floor or ceiling with its unit and reference as air gives them,** and convert
   none.
+- **Say "Sample data, not for navigation" on every screen** (R15): a screen renders in
+  `#root`, below the warning in `ui/index.html`, and never covers it.
 
 ## Dependencies
 

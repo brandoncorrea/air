@@ -58,14 +58,15 @@ next on the `master` the last one made.
      any of these, for a folder that holds them, for `acceptance/`, or for `CLAUDE.md`
      or `DECISIONS.md`. Any other change to `acceptance/` needs the bead labelled
      `acceptance-change`, apart from scenario ids removed from `acceptance/pending`.
-     Through `go run`, any code but 0 shows as `exit status <code>`;
+     It refuses a change to `.claude/settings.json` unless the bead is labelled
+     `settings-change` (R14). Whatever the labels, it refuses another name for that
+     file, anything but one plain file in its place, and any change to
+     `.claude/settings.local.json`. Through `go run`, any code but 0 shows as
+     `exit status <code>`;
    - each gate it lists is one the bead names or plainly calls for, like a make target
      or a workflow;
    - the diff of `CLAUDE.md` and `DECISIONS.md` changes neither a Safety Rule nor an
-     owner ruling;
-   - until the check does it itself (air-tq7.15), `git diff --no-renames --name-only
-     origin/master...<branch> | grep -i '^\.claude/settings'` prints nothing, or only
-     `.claude/settings.json` on a bead labelled `settings-change` (R14).
+     owner ruling.
 3. **Build the candidate.** In your checkout, run `git merge --squash <branch>` as a
    command of its own and read its exit code before going on. If it conflicts, run
    `git reset --hard` and report as step 6 says: the implementer merges `master` into

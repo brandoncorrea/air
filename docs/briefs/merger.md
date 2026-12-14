@@ -35,31 +35,33 @@ next on the `master` the last one made.
    - The mailbox holds the implementer's handover.
    - The bead is `in_review` (`bd show <bead>`).
 2. **Check `master`'s rules first,** before the branch is in your checkout, so nothing
-   from the branch runs:
+   from the branch runs. The protected-paths check runs `master`'s copy, from your
+   checkout, and reads the branch only through Git:
 
    ```sh
    git fetch origin
    git worktree add --detach .worktrees/merge-<bead> origin/master
-   git rev-parse origin/master    # the master you start from; write it down
-   git diff --no-renames --name-only origin/master...<branch> | grep -i '^acceptance/'
-   git diff --no-renames --name-only origin/master...<branch> | grep -iE \
-     '^(docs/(briefs/|orchestration|mail|review-protocol)|\.claude/skills/mayor/|Makefile|\.golangci|\.gremlins|\.github/)'
-   git diff origin/master...<branch> -- CLAUDE.md DECISIONS.md
+   cd .worktrees/merge-<bead> && git rev-parse origin/master  # the master you start from; write it down
+   cd .worktrees/merge-<bead> && go run ./cmd/protectedpaths -base origin/master -head <branch> \
+     -labels "$(bd label list <bead> --json | jq -r 'join(",")')"
+   cd .worktrees/merge-<bead> && git diff origin/master...<branch> -- CLAUDE.md DECISIONS.md
    ```
 
    Stop and report unless:
-   - the `acceptance/` list is empty; or holds only `acceptance/pending`, from which
-     the diff only removes ids; or, on a bead labelled `acceptance-change`, holds no
-     scenario file;
-   - the second list is empty, or holds only gates (`Makefile`, `.golangci.yml`,
-     `.gremlins.yaml`, `.github/`) the bead names or plainly calls for, like a make
-     target or a workflow. A branch never changes the process docs: they are the
-     mayor's, on `master`;
+   - the check exits 0. Whatever the labels, it refuses a change to a process doc: the
+     orchestrator's, as `docs/review-protocol.md` lists them, apart from `CLAUDE.md` and
+     `DECISIONS.md` (`docs/briefs/`, `docs/orchestration.md`, `docs/mail.md`,
+     `docs/review-protocol.md`, `decisions/README.md`, `.claude/skills/acceptance/`,
+     `.claude/skills/mayor/`). A branch never changes them: they are the mayor's, on
+     `master`. It refuses a scenario file wherever it is, and a name this Mac takes for
+     any of these, for a folder that holds them, for `acceptance/`, or for `CLAUDE.md`
+     or `DECISIONS.md`. Any other change to `acceptance/` needs the bead labelled
+     `acceptance-change`, apart from scenario ids removed from `acceptance/pending`.
+     Through `go run`, any code but 0 shows as `exit status <code>`;
+   - each gate it lists is one the bead names or plainly calls for, like a make target
+     or a workflow;
    - the diff of `CLAUDE.md` and `DECISIONS.md` changes neither a Safety Rule nor an
      owner ruling.
-
-   `grep -i` catches a path that differs only in case, which this Mac writes into the
-   protected folder.
 3. **Build the candidate.** In your checkout, run `git merge --squash <branch>` as a
    command of its own and read its exit code before going on. If it conflicts, run
    `git reset --hard` and report as step 6 says: the implementer merges `master` into

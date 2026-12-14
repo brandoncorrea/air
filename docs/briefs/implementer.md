@@ -55,10 +55,10 @@ background session `impl-<bead>`. This file is the rest of your instructions.
    domain logic, mark it as `docs/standards/testing.md` says and name it in the
    handover. `make mutate` can't mutate a shell script, so mutate each line you changed
    in one by hand, run its tests against each mutant, and put the log in `files/`.
-4. Run the two `git diff … | grep` checks in the merging agent's step 2
-   (`docs/briefs/merger.md`), with `HEAD` for `<branch>`, and the diff of `CLAUDE.md`
-   and `DECISIONS.md` after them. Skip its `git worktree add`. Anything it would stop
-   on means stop and report.
+4. Run the protected-paths check and the diff of `CLAUDE.md` and `DECISIONS.md` from the
+   merging agent's step 2 (`docs/briefs/merger.md`), in your worktree, with `HEAD` for
+   `<branch>`. Skip its `git worktree add`. Anything it would stop on means stop and
+   report.
 5. Write the handover (`docs/mail.md`), and tell `air-mayor`, who starts your reviewer.
 6. Hand over: `bd update <bead> --status in_review --actor impl-<bead>` and
    `bd note <bead> "handover: <file name>" --actor impl-<bead>`.

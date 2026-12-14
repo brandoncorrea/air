@@ -143,12 +143,10 @@ func TestInstallLoadsAnAgentThatKeepsTheSupervisorRunningFromLogin(t *testing.T)
 
 	i.install(t)
 
-	supervise, err := filepath.Abs("supervise.sh")
-	require.NoError(t, err)
 	logs := filepath.Join(i.home, "Library", "Logs", standInLabel)
 	require.Equal(t, launchAgent{
 		Label:            standInLabel,
-		ProgramArguments: []string{"/bin/sh", supervise},
+		ProgramArguments: []string{"/bin/sh", resolved(t, "supervise.sh")},
 		EnvironmentVariables: map[string]string{
 			"PATH":                      i.path(t),
 			"AIR_CHECKOUT":              i.settings["AIR_CHECKOUT"],
@@ -168,6 +166,29 @@ func TestInstallLoadsAnAgentThatKeepsTheSupervisorRunningFromLogin(t *testing.T)
 	require.DirExists(t, logs)
 	require.Contains(t, i.read(t, "launchctl.calls"),
 		fmt.Sprintf("bootstrap gui/%d %s\n", os.Getuid(), i.plist()))
+}
+
+// resolved is a file's absolute path with no symlink in it.
+func resolved(t *testing.T, path string) string {
+	t.Helper()
+	absolute, err := filepath.Abs(path)
+	require.NoError(t, err)
+	real, err := filepath.EvalSymlinks(absolute)
+	require.NoError(t, err)
+	return real
+}
+
+func TestInstallGivesTheAgentTheResolvedPathOfAScriptRunThroughASymlink(t *testing.T) {
+	t.Parallel()
+	i := newInstallation(t)
+	link := filepath.Join(t.TempDir(), "supervisor")
+	require.NoError(t, os.Symlink(resolved(t, "."), link))
+
+	out, err := i.runScript(t, filepath.Join(link, "install.sh"))
+
+	require.NoError(t, err, out)
+	require.Equal(t, []string{"/bin/sh", resolved(t, "supervise.sh")},
+		readLaunchAgent(t, i.plist()).ProgramArguments)
 }
 
 func TestInstallKeepsSettingsThatXMLWouldReadAsMarkup(t *testing.T) {

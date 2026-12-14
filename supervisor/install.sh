@@ -2,7 +2,8 @@
 # Installs the supervisor as a launchd agent that runs from login. Each setting comes
 # from the environment, or takes the default below.
 set -eu
-here=$(cd "$(dirname "$0")" && pwd)
+# Resolved, as git gives AIR_CHECKOUT, so the agent doesn't depend on a link used to install.
+here=$(cd "$(dirname "$0")" && pwd -P)
 : "${AIR_SUPERVISOR_LABEL:=air.supervisor}"
 : "${AIR_CHECKOUT:=$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)")}"
 : "${AIR_MAYOR_NAME:=air-mayor}"

@@ -1,6 +1,7 @@
 package protectedpaths_test
 
 import (
+	"encoding/hex"
 	"maps"
 	"os"
 	"os/exec"
@@ -34,6 +35,11 @@ type held struct {
 	entry
 }
 
+// stored is an entry as a tree stores it: a folder's mode is 40000.
+type stored struct {
+	mode, id, name string
+}
+
 func file(text string) entry      { return entry{mode: "100644", text: text} }
 func symlink(target string) entry { return entry{mode: "120000", text: target} }
 
@@ -59,8 +65,7 @@ func (r repo) commit(files tree, parents ...string) string {
 	require.NoError(r.t, os.RemoveAll(r.index))
 	var entries strings.Builder
 	for _, path := range slices.Sorted(maps.Keys(files)) {
-		blob := r.git(files[path].text, "hash-object", "-w", "--stdin")
-		entries.WriteString(files[path].mode + " " + blob + "\t" + path + "\n")
+		entries.WriteString(files[path].mode + " " + r.blob(files[path].text) + "\t" + path + "\n")
 	}
 	r.git(entries.String(), "update-index", "--add", "--index-info")
 	return r.commitTree(r.git("", "write-tree"), parents)
@@ -84,13 +89,30 @@ func (r repo) mktree(entries []held) string {
 			folders[folder] = append(folders[folder], held{rest, e.entry})
 			continue
 		}
-		blob := r.git(e.text, "hash-object", "-w", "--stdin")
-		lines.WriteString(e.mode + " blob " + blob + "\t" + e.path + "\n")
+		lines.WriteString(e.mode + " blob " + r.blob(e.text) + "\t" + e.path + "\n")
 	}
 	for folder, inside := range folders {
 		lines.WriteString("040000 tree " + r.mktree(inside) + "\t" + folder + "\n")
 	}
 	return r.git(lines.String(), "mktree")
+}
+
+// treeInOrder writes a tree holding entries in the order given, which Git would sort, and
+// returns its id. Git doesn't check that it holds their objects.
+func (r repo) treeInOrder(entries ...stored) string {
+	r.t.Helper()
+	var raw strings.Builder
+	for _, e := range entries {
+		id, err := hex.DecodeString(e.id)
+		require.NoError(r.t, err)
+		raw.WriteString(e.mode + " " + e.name + "\x00" + string(id))
+	}
+	return r.git(raw.String(), "hash-object", "-t", "tree", "-w", "--literally", "--stdin")
+}
+
+func (r repo) blob(text string) string {
+	r.t.Helper()
+	return r.git(text, "hash-object", "-w", "--stdin")
 }
 
 func (r repo) commitTree(root string, parents []string) string {

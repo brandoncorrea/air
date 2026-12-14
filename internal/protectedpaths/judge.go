@@ -16,12 +16,20 @@ type Change struct {
 	// Pending is acceptance/pending where the branch left master and at its head.
 	Pending Versions
 	// SettingsReplaced reports that the first entry the head holds at exactly
-	// .claude/settings.json isn't a regular file: a symlink, say. Only Duplicates
+	// .claude/settings.json isn't a regular file: a symlink, say. Only FsckReports
 	// refuses a second entry there.
 	SettingsReplaced bool
-	// Duplicates are the paths at which the head's tree holds more than one entry. Git
-	// can write such a tree, though no index holds one, and a merge lands the last entry.
-	Duplicates []string
+	// FsckReports are what git fsck reports of the objects the branch adds, if it rejects
+	// one: a tree holding a path twice, or its entries out of Git's order, say. Git looking
+	// up a path in such a tree can find another entry than a merge lands, or none.
+	FsckReports []FsckReport
+}
+
+// FsckReport is what git fsck reports of an object, named by its message id, like
+// treeNotSorted.
+type FsckReport struct {
+	Object    string
+	MessageID string
 }
 
 // Versions are a file where the branch left master and at its head.
@@ -80,11 +88,12 @@ func gates() []string {
 }
 
 // Judge refuses each path the branch may not change, given its bead's labels, and each
-// path its head holds more than once, whatever the labels.
+// object it adds that git fsck rejects, whatever the labels.
 func Judge(change Change, labels []string) Verdict {
 	var verdict Verdict
-	for _, path := range change.Duplicates {
-		verdict.Refusals = append(verdict.Refusals, Refusal{Path: path, Reason: HeldMoreThanOnce})
+	for _, report := range change.FsckReports {
+		refusal := Refusal{Path: report.Object, Reason: ReportedByFsck(report.MessageID)}
+		verdict.Refusals = append(verdict.Refusals, refusal)
 	}
 	for _, path := range change.Paths {
 		if reason, isRefused := reasonToRefuse(path, change, labels); isRefused {

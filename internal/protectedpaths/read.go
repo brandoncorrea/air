@@ -2,14 +2,22 @@ package protectedpaths
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"regexp"
 	"strings"
 )
 
 // regularFile is how git ls-tree -z begins a regular file's entry. A symlink, an
 // executable, a folder or a submodule at the path begins otherwise.
 const regularFile = "100644 blob "
+
+// fsckReportLine is how Git writes what git fsck finds wrong with an object, after a
+// prefix Git may translate: "object <id>: <message id>: <message>".
+var fsckReportLine = regexp.MustCompile(`object ([0-9a-f]+): (\w+): `)
 
 // Read reads what the branch at head changes from where it left base. Git only reads the
 // branch's commits: nothing in them runs.
@@ -45,7 +53,7 @@ func Read(ctx context.Context, base, head string) (Change, error) {
 	if err != nil {
 		return Change{}, err
 	}
-	duplicates, err := duplicatesAt(ctx, headCommit)
+	reports, err := fsckReportsOfWhatHeadAdds(ctx, mergeBase, headCommit)
 	if err != nil {
 		return Change{}, err
 	}
@@ -53,12 +61,12 @@ func Read(ctx context.Context, base, head string) (Change, error) {
 		SettingsReplaced: firstEntryIsNotARegularFile(settings),
 		Paths:            strings.FieldsFunc(names, func(r rune) bool { return r == 0 }),
 		Pending:          Versions{Before: before, After: after},
-		Duplicates:       duplicates,
+		FsckReports:      reports,
 	}, nil
 }
 
 // firstEntryIsNotARegularFile reports whether git ls-tree -z lists an entry at one path,
-// the first of which isn't a regular file. Judge refuses a second as a duplicate
+// the first of which isn't a regular file. git fsck rejects a tree holding a second
 // (air-tq7.19 D1).
 func firstEntryIsNotARegularFile(listing string) bool {
 	return listing != "" && !strings.HasPrefix(listing, regularFile)
@@ -92,23 +100,49 @@ func pendingAt(ctx context.Context, commit string) (Version, error) {
 	return Version{Text: text, IsRegularFile: true}, nil
 }
 
-// duplicatesAt lists each path at which the commit's tree holds more than one entry, a
-// file and a folder with one name included.
-func duplicatesAt(ctx context.Context, commit string) ([]string, error) {
-	// -t lists each folder as well as what it holds.
-	listing, err := lsTree(ctx, "-r", "-t", "--name-only", commit)
+// fsckReportsOfWhatHeadAdds runs git fsck's checks on each object head holds that mergeBase
+// lacks, and returns what they report if they reject one. git fsck itself would check every
+// object in the repository, which every worktree shares (air-tq7.19 D2).
+func fsckReportsOfWhatHeadAdds(ctx context.Context, mergeBase, head string) ([]FsckReport, error) {
+	// --revs reads from stdin the commits whose objects to pack, and those to leave out.
+	pack, err := gitWithInput(ctx, head+"\n^"+mergeBase+"\n", "pack-objects", "--revs", "--stdout", "-q")
 	if err != nil {
 		return nil, err
 	}
-	entries := map[string]int{}
-	var duplicates []string
-	for _, path := range strings.FieldsFunc(listing, func(r rune) bool { return r == 0 }) {
-		entries[path]++
-		if entries[path] == 2 {
-			duplicates = append(duplicates, path)
-		}
+	// From a subfolder, git index-pack finds none of the repository's objects.
+	root, err := git(ctx, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return nil, err
 	}
-	return duplicates, nil
+	return indexStrictly(ctx, strings.TrimSpace(root), pack)
+}
+
+// indexStrictly runs git index-pack --strict on pack, in root, and returns what git fsck
+// reports of the first object it rejects, if it rejects one.
+func indexStrictly(ctx context.Context, root, pack string) (reports []FsckReport, err error) {
+	folder, err := os.MkdirTemp("", "protectedpaths-")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, os.RemoveAll(folder)) }()
+
+	packFile := filepath.Join(folder, "branch.pack")
+	cmd := exec.CommandContext(ctx, "git", "index-pack", "--strict", "--stdin", packFile)
+	cmd.Dir, cmd.Stdin = root, strings.NewReader(pack)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	failure := cmd.Run()
+	if failure == nil {
+		return nil, nil
+	}
+	matches := fsckReportLine.FindAllStringSubmatch(stderr.String(), -1)
+	if len(matches) == 0 {
+		return nil, fmt.Errorf("git index-pack: %w: %s", failure, strings.TrimSpace(stderr.String()))
+	}
+	for _, match := range matches {
+		reports = append(reports, FsckReport{Object: match[1], MessageID: match[2]})
+	}
+	return reports, nil
 }
 
 // lsTree runs git ls-tree -z from the repository's root: without --full-tree, Git reads
@@ -118,7 +152,12 @@ func lsTree(ctx context.Context, args ...string) (string, error) {
 }
 
 func git(ctx context.Context, args ...string) (string, error) {
+	return gitWithInput(ctx, "", args...)
+}
+
+func gitWithInput(ctx context.Context, input string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.Stdin = strings.NewReader(input)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

@@ -13,13 +13,13 @@ type Verdict struct {
 	Gates []string
 }
 
-// Refusal is a path the branch may not change, and why.
+// Refusal is a path the branch may not change, or an object it may not add, and why.
 type Refusal struct {
 	Path   string
 	Reason Reason
 }
 
-// Reason says why a path is refused.
+// Reason says why a path or an object is refused.
 type Reason string
 
 // The reasons a path is refused.
@@ -34,8 +34,13 @@ const (
 	ScenarioFile          Reason = "a scenario file, which only the owner's acceptance session changes"
 	RulesUnderAnotherName Reason = "a name this Mac takes for CLAUDE.md or DECISIONS.md"
 	InPlaceOfAFolder      Reason = "in the place of a folder that holds protected paths"
-	HeldMoreThanOnce      Reason = "more than one entry at this path, which git fsck reports"
 )
+
+// ReportedByFsck is why an object the branch adds is refused, given the id of what git fsck
+// reports of it, like treeNotSorted.
+func ReportedByFsck(messageID string) Reason {
+	return Reason("an object the branch adds, which git fsck reports as " + messageID)
+}
 
 // String writes each path escaped to ASCII, so a ligature can't pass for the letters it
 // stands for, nor a line end in a path write a line of its own.

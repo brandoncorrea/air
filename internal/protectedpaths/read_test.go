@@ -113,56 +113,114 @@ func TestFailsOnARevisionThatNamesNoCommit(t *testing.T) {
 	}
 }
 
-// A tree can hold a path twice, though no index can, and the check would read one entry
-// while a merge lands the other.
-func TestRefusesAPathTheHeadHoldsMoreThanOnceWhateverTheLabels(t *testing.T) {
-	cases := []struct {
-		name string
-		base tree
-		head []held
-		path string
-	}{
-		{
-			"the pending list, once with an id removed and once with one added",
-			tree{"acceptance/pending": file("COVERAGE-1\nCOVERAGE-2\n")},
-			[]held{
-				{"acceptance/pending", file("COVERAGE-2\n")},
-				{"acceptance/pending", file("COVERAGE-1\nCOVERAGE-2\nCOVERAGE-3\n")},
-			},
-			"acceptance/pending",
-		},
-		{
-			"the shared settings, as two plain files",
-			tree{".claude/settings.json": file("{}")},
-			[]held{{".claude/settings.json", file("{}")}, {".claude/settings.json", file(`{"env":{}}`)}},
-			".claude/settings.json",
-		},
-		{
-			"a path nothing protects",
-			tree{"README.md": file("1")},
-			[]held{{"README.md", file("1")}, {"README.md", file("2")}},
-			"README.md",
-		},
-		{
-			"a file and a folder with one name",
-			tree{"README.md": file("1")},
-			[]held{{"README.md", file("1")}, {"cmd", file("1")}, {"cmd/air/main.go", file("1")}},
-			"cmd",
-		},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			r := newRepo(t)
-			base := r.commit(c.base)
-			head := r.commitHolding(c.head, base)
+// A tree can hold a path twice, though no index can, and Git looking up the path finds the
+// first entry, while a merge lands the last.
+func TestRefusesATreeHoldingAPathTwiceWhateverTheLabels(t *testing.T) {
+	r := newRepo(t)
+	base := r.commit(tree{".claude/settings.json": file("{}")})
+	head := r.commitHolding([]held{
+		{".claude/settings.json", file("{}")},
+		{".claude/settings.json", symlink("../elsewhere.json")},
+	}, base)
 
-			change, err := protectedpaths.Read(t.Context(), base, head)
+	change, err := protectedpaths.Read(t.Context(), base, head)
 
-			require.NoError(t, err)
-			verdict := protectedpaths.Judge(change, []string{"acceptance-change", "settings-change"})
-			require.Equal(t,
-				[]protectedpaths.Refusal{{Path: c.path, Reason: protectedpaths.HeldMoreThanOnce}},
-				verdict.Refusals)
-		})
-	}
+	require.NoError(t, err)
+	verdict := protectedpaths.Judge(change, []string{"acceptance-change", "settings-change"})
+	require.Equal(t,
+		[]protectedpaths.Refusal{{
+			Path:   r.git("", "rev-parse", head+":.claude"),
+			Reason: protectedpaths.ReportedByFsck("duplicateEntries"),
+		}},
+		verdict.Refusals)
+}
+
+// Git looking up a path stops early in a tree out of its order, so the check would find no
+// settings, while a merge lands the symlink.
+func TestRefusesATreeOutOfGitsOrderWhateverTheLabels(t *testing.T) {
+	r := newRepo(t)
+	base := r.commit(tree{"README.md": file("1"), ".claude/settings.json": file("{}")})
+	claude := r.mktree([]held{{"settings.json", symlink("../elsewhere.json")}})
+	root := r.treeInOrder(stored{"100644", r.blob("1"), "README.md"}, stored{"40000", claude, ".claude"})
+	head := r.commitTree(root, []string{base})
+
+	change, err := protectedpaths.Read(t.Context(), base, head)
+
+	require.NoError(t, err)
+	verdict := protectedpaths.Judge(change, []string{"acceptance-change", "settings-change"})
+	require.Equal(t,
+		[]protectedpaths.Refusal{{Path: root, Reason: protectedpaths.ReportedByFsck("treeNotSorted")}},
+		verdict.Refusals)
+}
+
+// A tree master holds is master's: refusing it would refuse every branch until master
+// changes it.
+func TestRefusesNoTreeMasterAlreadyHolds(t *testing.T) {
+	r := newRepo(t)
+	base := r.commitHolding([]held{{"vendor/lib.go", file("1")}, {"vendor/lib.go", file("2")}})
+	head := r.commitHolding([]held{
+		{"vendor/lib.go", file("1")},
+		{"vendor/lib.go", file("2")},
+		{"README.md", file("1")},
+	}, base)
+
+	change, err := protectedpaths.Read(t.Context(), base, head)
+
+	require.NoError(t, err)
+	require.Empty(t, protectedpaths.Judge(change, nil).Refusals)
+}
+
+// The verdict names each problem git fsck reports of an object, not only the first.
+func TestRefusesAnObjectForEachProblemGitFsckReports(t *testing.T) {
+	r := newRepo(t)
+	base := r.commit(tree{"README.md": file("1")})
+	blob := r.blob("1")
+	root := r.treeInOrder(
+		stored{"100644", blob, "b"},
+		stored{"100644", blob, "a"},
+		stored{"100644", blob, "a"},
+	)
+	head := r.commitTree(root, []string{base})
+
+	change, err := protectedpaths.Read(t.Context(), base, head)
+
+	require.NoError(t, err)
+	require.Equal(t,
+		[]protectedpaths.Refusal{
+			{Path: root, Reason: protectedpaths.ReportedByFsck("duplicateEntries")},
+			{Path: root, Reason: protectedpaths.ReportedByFsck("treeNotSorted")},
+		},
+		protectedpaths.Judge(change, nil).Refusals)
+}
+
+// A repository missing an object master's tree names can't be checked: git index-pack
+// fails without reporting an object, and the check must not pass the head.
+func TestFailsWhenGitIndexPackFailsWithoutReportingAnObject(t *testing.T) {
+	r := newRepo(t)
+	missing := r.git("never written", "hash-object", "--stdin")
+	base := r.commitTree(r.treeInOrder(stored{"100644", missing, "lib.go"}), nil)
+	root := r.treeInOrder(
+		stored{"100644", r.blob("1"), "README.md"},
+		stored{"100644", missing, "lib.go"},
+	)
+	head := r.commitTree(root, []string{base})
+
+	_, err := protectedpaths.Read(t.Context(), base, head)
+
+	require.ErrorContains(t, err, "git index-pack")
+}
+
+func TestLeavesNothingInTheTemporaryFolder(t *testing.T) {
+	r := newRepo(t)
+	base := r.commit(tree{"README.md": file("1")})
+	head := r.commit(tree{"README.md": file("2")}, base)
+	temporary := t.TempDir()
+	t.Setenv("TMPDIR", temporary)
+
+	_, err := protectedpaths.Read(t.Context(), base, head)
+
+	require.NoError(t, err)
+	left, err := os.ReadDir(temporary)
+	require.NoError(t, err)
+	require.Empty(t, left)
 }

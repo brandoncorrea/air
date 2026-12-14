@@ -6,7 +6,8 @@ may fly from what this service returns, so a wrong answer is a safety failure.
 ## Who Does What
 
 - **The owner** decides what the service answers, through acceptance scenarios written
-  with an agent (`.claude/skills/acceptance/SKILL.md`) and rulings in `DECISIONS.md`.
+  with an agent (`.claude/skills/acceptance/SKILL.md`) and rulings in `DECISIONS.md`,
+  and approves the UI's designs on preview pages (R12).
   They are hands-off on implementation.
 - **The orchestrator,** the mayor (`/mayor`), files beads, dispatches agents, follows
   reviews, rules on what is its to settle and reports to the owner

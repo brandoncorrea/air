@@ -17,6 +17,7 @@ mayor                               ->  report
 ```
 
 Work no scenario describes, like a spike or the foundation, starts at the implementer.
+A feature's UI starts at a design the owner approves (Design Bake-offs, below).
 Branches stay on this machine, and the agents on a bead talk through its mailbox
 (`DECISIONS.md`, R4; `docs/mail.md`). Agents check their own work here, and the merging
 agent checks each candidate before it lands (J5).
@@ -31,6 +32,9 @@ agent checks each candidate before it lands (J5).
 - **When a `scenarios` bead closes,** note the approved ids on its `steps` bead, and on
   each implementation bead the ids it makes pass. File an implementation bead for any
   scenario none covers.
+- **For each area's UI,** file a `design` bead, an approval bead labelled
+  `design,human` that depends on it, and a `ui` bead that depends on the approval and
+  on the API beads whose answers it shows (R12).
 - **Write each bead for a first-time pass.** For anything that checks, guards or
   refuses, list in its acceptance criteria the inputs it must handle. For anything that
   can grow, give the limits.
@@ -120,6 +124,27 @@ Bash tool keeps a `cd` that succeeds, and your session moves there.
 5. **A check that only GitHub can run,** like the merge candidate's workflow, can't run
    before it is on `master`. Watch its first runs after the merge yourself, and file a
    bead for what fails.
+
+## Design Bake-offs
+
+A feature's UI is built to a design the owner approved (R12).
+
+1. A `design` bead's agent builds its variants on the preview page, publishes the page
+   as a private claude.ai page, and gives its link in the handover. The bead is reviewed
+   and merged like any other.
+2. Once it lands, note the page on its approval bead and tell the owner in your next
+   report that it waits for them.
+3. The owner answers in the page's comments. Each time you wake, read the comments on
+   the page of every open approval bead (claude-artifacts `read_comments`). Copy new ones
+   into the approval bead's mailbox as `<time>-orchestrator-owner.md`, the owner's words
+   unchanged, and note the file's name on the bead.
+4. Approved: close the approval bead, naming the variant and the file. Another round
+   asked for: file the next round's `design` bead with that file in its mailbox, and
+   make the approval bead depend on it.
+5. The `ui` bead builds the approved variant against air's API and removes the others
+   from the preview page.
+
+Never share a design page or change who can see it: it is the owner's.
 
 ## When an Agent Goes Quiet
 

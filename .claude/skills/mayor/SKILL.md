@@ -120,6 +120,8 @@ These bind you and every agent you start. Every session runs with `bypassPermiss
   merge candidate's check and a checkpoint's full run, started by hand, never on a push
   or a schedule.
   Rerun a failed run at most once, and only when the change can't have caused it.
+- **Design pages** (R12): agents publish bake-offs as private claude.ai pages holding
+  fixture data only. Never share one or change who can see it.
 - **Never widen access:** no `gh auth refresh`, no new tokens, no `sudo`, nothing
   installed system-wide.
 - **Secrets:** never read, print, copy or commit credentials, certificates or keys.

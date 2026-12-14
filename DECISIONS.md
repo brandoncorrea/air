@@ -106,6 +106,22 @@ merging agent pushes them after each landing (`bd dolt push`). Dolt keeps histor
 anything that reaches a pushed bead stays public: notes carry state and file names,
 never findings, local paths or secrets (`docs/mail.md`).
 
+**R12. A UI shows and tests each feature; air never depends on it.** Owner: "I want to
+be able to visualize and test out each new feature. … I'd like the UI to use MapLibre for
+anything needing visualization. I want some way to see and approve or provide feedback on
+designs. Maybe a /preview page for bake-offs. This project can live as a sub-project here
+for now, but I don't want air's core backend to have any hard dependencies on it." Asked
+how, the owner chose TypeScript, React and Vite; design bake-offs reviewed on the phone
+as private claude.ai pages; the UI's foundation dispatched now, with each feature's UI
+waiting for its API; and a feature's UI accepted by the owner approving its design, with
+no Gherkin scenarios.
+Consequence: the UI lives in `ui/` with its own checks and reaches air only through the
+public API; nothing in air builds, imports, embeds or serves it. Under R8 its foundation
+is dispatched now: air-ylh.1, .2 and .3. Each area gets a design bead, an approval bead
+for the owner and a UI bead (`docs/orchestration.md`, Design Bake-offs). Agents publish
+bake-offs as private claude.ai pages holding fixture data only, and the owner's comments
+there are the feedback.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

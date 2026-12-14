@@ -14,6 +14,16 @@ An open-source service that provides airspace data.
 mutation testing on what a branch changes since `origin/master`, and `make mutate-all` on
 everything.
 
+## Running Air
+
+```sh
+go run ./cmd/air
+```
+
+It serves at `localhost:8080` until it gets `SIGTERM` or Ctrl-C. Set the `AIR_ADDRESS`
+environment variable to the `host:port` to listen on; a container sets one it can be
+reached on, like `:8080`.
+
 ## The UI
 
 `ui/` holds a web UI for air. It needs Node.js 26 or later.

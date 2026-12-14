@@ -56,10 +56,13 @@ The reviewer runs the checks itself and does not take the author's word for them
 7. **House rules.** The Cardinal Rules, the rules for implementing agents and the
    protected paths in `CLAUDE.md`, and an entry in `decisions/<bead>.md` for every
    judgment call.
-8. **The gates themselves.** A change to anything that enforces these rules: CI
-   workflows, `Makefile`, `.golangci.yml`, `.gremlins.yaml`, the acceptance harness,
-   `acceptance/pending`. Each one must be asked for by the bead or justified in the
-   handover. Check that it doesn't loosen a gate for the code beside it.
+8. **The gates themselves.** A change to anything that enforces these rules or decides
+   what is deployed: CI workflows, `Makefile`, `.golangci.yml`, `.gremlins.yaml`,
+   `mutation/`, any `.gitattributes`, `ui/`'s Makefile, package files and lint,
+   type-check and test configs, the Dockerfiles and `.dockerignore`s, `ui/nginx.conf`,
+   the acceptance harness, `acceptance/pending`. Each one must be asked for by the bead
+   or justified in the handover. Check that it doesn't loosen a gate for the code
+   beside it.
 
 Reviewers cite the rule a finding breaks: a bead criterion, a scenario, a Safety Rule,
 or a section of a standard. Do not enforce rules that aren't written down. If a rule

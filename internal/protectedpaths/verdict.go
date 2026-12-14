@@ -1,0 +1,52 @@
+package protectedpaths
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Verdict is what the merging agent acts on.
+type Verdict struct {
+	Refusals []Refusal
+	// Gates are the changed paths the checks read, for the merging agent to match
+	// against the bead.
+	Gates []string
+}
+
+// Refusal is a path the branch may not change, and why.
+type Refusal struct {
+	Path   string
+	Reason Reason
+}
+
+// Reason says why a path is refused.
+type Reason string
+
+// The reasons a path is refused.
+const (
+	ProcessDoc Reason = "a process doc, which only the orchestrator changes, on master"
+	Acceptance Reason = "under acceptance/, which needs the acceptance-change label"
+	// R2: only the owner's acceptance session writes scenario files.
+	ScenarioFile          Reason = "a scenario file, which only the owner's acceptance session changes"
+	RulesUnderAnotherName Reason = "a name this Mac takes for CLAUDE.md or DECISIONS.md"
+	InPlaceOfAFolder      Reason = "in the place of a folder that holds protected paths"
+)
+
+// String writes each path escaped to ASCII, so a ligature can't pass for the letters it
+// stands for, nor a line end in a path write a line of its own.
+func (v Verdict) String() string {
+	var out strings.Builder
+	if len(v.Refusals) > 0 {
+		out.WriteString("Refused:\n")
+		for _, refusal := range v.Refusals {
+			fmt.Fprintf(&out, "  %+q: %s\n", refusal.Path, refusal.Reason)
+		}
+	}
+	if len(v.Gates) > 0 {
+		out.WriteString("Gates changed; match each against the bead:\n")
+		for _, gate := range v.Gates {
+			fmt.Fprintf(&out, "  %+q\n", gate)
+		}
+	}
+	return out.String()
+}

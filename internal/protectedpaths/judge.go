@@ -80,11 +80,38 @@ func rulesFiles() []string {
 	return []string{"CLAUDE.md", "DECISIONS.md"}
 }
 
-// gates are how the paths of the files the checks read begin: GNU make reads GNUmakefile
-// and makefile before Makefile, and golangci-lint and gremlins take their config in
-// several formats.
+// gates are how the paths of the files the checks and the deploys read begin: GNU make
+// reads GNUmakefile and makefile before Makefile, golangci-lint, gremlins and vite take
+// their config in several formats, and BuildKit reads Dockerfile.dockerignore before
+// .dockerignore.
 func gates() []string {
-	return []string{"GNUmakefile", "Makefile", ".golangci", ".gremlins", ".github"}
+	return []string{
+		// make check, make mutate, and the workflow that runs them on each merge.
+		"GNUmakefile", "Makefile", ".golangci", ".gremlins", ".github", "mutation/",
+		// air-api.bwawan.com's image.
+		"Dockerfile", ".dockerignore",
+		// make -C ui check. vitest reads vitest.config before vite.config, oxlint skips
+		// what .eslintignore lists, and npm ci reads npm-shrinkwrap.json before
+		// package-lock.json.
+		"ui/GNUmakefile", "ui/Makefile", "ui/package.json", "ui/package-lock.json",
+		"ui/npm-shrinkwrap.json", "ui/.npmrc", "ui/vite.config", "ui/vitest.config",
+		"ui/.eslintignore",
+		// npm in ui/ works in a folder above whose package.json makes ui/ a workspace, with
+		// that folder's lock and config.
+		"package.json", "package-lock.json", "npm-shrinkwrap.json", ".npmrc",
+		// air.bwawan.com's image, and the headers it sends (R16).
+		"ui/Dockerfile", "ui/.dockerignore", "ui/nginx.conf",
+	}
+}
+
+// gateNames are how the names of the files the checks read begin, in any folder: Git
+// reads a .gitattributes in each, and one can rewrite any file it checks out; oxlint
+// lints each file of ui/ by its nearest config, types it by its nearest tsconfig.json or
+// jsconfig.json, and skips what a .gitignore in any folder above the file lists.
+func gateNames() []string {
+	return []string{
+		".gitattributes", ".oxlintrc", "oxlint.config", "tsconfig", "jsconfig", ".gitignore",
+	}
 }
 
 // Judge refuses each path the branch may not change, given its bead's labels, and each
@@ -149,8 +176,15 @@ func reasonToRefuseUnderAcceptance(path string, change Change, labels []string) 
 
 func isGate(path string) bool {
 	folded := fold(path)
-	return slices.ContainsFunc(gates(), func(gate string) bool {
-		return strings.HasPrefix(folded, fold(gate))
+	name := folded[strings.LastIndex(folded, "/")+1:]
+	return beginsWithAny(folded, gates()) || beginsWithAny(name, gateNames())
+}
+
+// beginsWithAny reports whether a folded path or name begins with any of the beginnings,
+// as this Mac matches names.
+func beginsWithAny(folded string, beginnings []string) bool {
+	return slices.ContainsFunc(beginnings, func(beginning string) bool {
+		return strings.HasPrefix(folded, fold(beginning))
 	})
 }
 

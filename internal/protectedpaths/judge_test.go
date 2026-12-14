@@ -241,6 +241,33 @@ func TestListsAChangeToAGateWithoutRefusingIt(t *testing.T) {
 		{"the lint config in another format", ".golangci.toml"},
 		{"the mutation config", ".gremlins.yaml"},
 		{"a workflow", ".github/workflows/check.yml"},
+		{"the mutation run's script", "mutation/changed.sh"},
+		{"air's image", "Dockerfile"},
+		{"what air's image is built from", ".dockerignore"},
+		{"the attributes Git reads", ".gitattributes"},
+		{"attributes Git reads in a folder, in another letter case", "ui/src/.GitAttributes"},
+		{"a makefile make -C ui reads first anywhere", "ui/GNUmakefile"},
+		{"the UI's Makefile", "ui/Makefile"},
+		{"the UI's scripts", "ui/package.json"},
+		{"the versions of the UI's linter, type checker and test runner", "ui/package-lock.json"},
+		{"a lock npm ci reads before package-lock.json", "ui/npm-shrinkwrap.json"},
+		{"the UI's npm config", "ui/.npmrc"},
+		{"a package npm in ui/ takes for its project, as its workspace root", "package.json"},
+		{"the workspace root's lock", "package-lock.json"},
+		{"the workspace root's lock that npm ci reads first", "npm-shrinkwrap.json"},
+		{"the workspace root's npm config", ".npmrc"},
+		{"the UI's type check config", "ui/tsconfig.app.json"},
+		{"a type config the UI's linter takes for a folder", "ui/src/tsconfig.json"},
+		{"a JavaScript config the UI's linter takes for a folder", "ui/src/jsconfig.json"},
+		{"the UI's test config", "ui/vite.config.ts"},
+		{"a test config vitest reads before vite's", "ui/vitest.config.ts"},
+		{"the files the UI's linter skips", "ui/.eslintignore"},
+		{"the UI's lint config", "ui/.oxlintrc.json"},
+		{"a lint config for a folder of the UI", "ui/src/oxlint.config.ts"},
+		{"files the UI's linter skips in a folder", "ui/src/.gitignore"},
+		{"the UI's image", "ui/Dockerfile"},
+		{"what the UI's image is built from", "ui/.dockerignore"},
+		{"the headers the UI's image sends", "ui/nginx.conf"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -251,6 +278,7 @@ func TestListsAChangeToAGateWithoutRefusingIt(t *testing.T) {
 
 func TestListsNoGateForAChangeToCode(t *testing.T) {
 	require.Empty(t, judgePath("cmd/air/main.go").Gates)
+	require.Empty(t, judgePath("ui/src/App.tsx").Gates)
 }
 
 // judgePath judges a change to one path, with no pending list.

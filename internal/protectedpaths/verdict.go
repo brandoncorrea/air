@@ -8,8 +8,8 @@ import (
 // Verdict is what the merging agent acts on.
 type Verdict struct {
 	Refusals []Refusal
-	// Gates are the changed paths the checks read, for the merging agent to match
-	// against the bead.
+	// Gates are the changed paths the checks or the deploys read, for the merging agent to
+	// match against the bead.
 	Gates []string
 }
 

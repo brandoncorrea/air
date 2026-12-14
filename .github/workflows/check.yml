@@ -1,0 +1,93 @@
+# Checks one merge candidate, started by hand from master's copy of this file
+# (DECISIONS.md, J5; docs/briefs/merger.md, step 4).
+name: Check
+run-name: Check ${{ inputs.commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full id of the commit to check
+        required: true
+        type: string
+      mutate-all:
+        description: Mutate everything, for a checkpoint, in place of what the commit changes
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Run only master's copy, on a full commit id
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/master ]; then
+            echo "::error::Run master's copy of this workflow: gh workflow run --ref master"
+            exit 1
+          fi
+          if ! [[ $COMMIT =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Give the commit's full id: git rev-parse <commit>"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          # The mutation run and the ui/ check diff from the commit's merge base with master.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Install golangci-lint
+        env:
+          VERSION: 2.16.0
+          # The release's golangci-lint-2.16.0-checksums.txt gives it.
+          SHA256: 9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758
+        run: |
+          archive=golangci-lint-$VERSION-linux-amd64.tar.gz
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/golangci/golangci-lint/releases/download/v$VERSION/$archive"
+          echo "$SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
+          mkdir "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/bin" --strip-components 1 \
+            "golangci-lint-$VERSION-linux-amd64/golangci-lint"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - run: make check
+
+      - if: ${{ !inputs.mutate-all }}
+        run: make mutate BASE=origin/master
+
+      - if: ${{ inputs.mutate-all }}
+        run: make mutate-all
+
+      - name: Find whether the commit touches ui/
+        id: ui
+        run: |
+          changed=$(git diff --name-only --merge-base origin/master HEAD -- ui)
+          if [ -n "$changed" ]; then echo touched=true >> "$GITHUB_OUTPUT"; fi
+
+      - if: steps.ui.outputs.touched == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ui/package.json
+
+      - name: Install Playwright's browsers, if ui/ tests in them
+        if: steps.ui.outputs.touched == 'true'
+        working-directory: ui
+        run: |
+          npm ci --no-audit --no-fund
+          if [ -x node_modules/.bin/playwright ]; then node_modules/.bin/playwright install --with-deps; fi
+
+      - if: steps.ui.outputs.touched == 'true'
+        run: make -C ui check

@@ -69,7 +69,10 @@ Don't use `export_test.go`. Name a local for its role, not its package:
 - **Every behavior is driven by a unit test.** No integration run, external suite, or
   manual check is an acceptable sole cover.
 - **If removing or altering code fails no unit test,** the code is dead (delete it) or
-  a test is missing. There is no third reading.
+  a test is missing. The one other reading: code whose need only a nondeterministic
+  event shows, such as a garbage collection, which no test could force without a hook in
+  production code. It carries a one-line comment saying why, and its reviewer watches it
+  matter by hand, with the probe logged in the mailbox (air-tq7.8, D7).
 - **Probe only by removing or altering existing code:** disable a check, swap a route,
   break a struct tag the encoder relies on, misspell an enum constant. "No test fails
   if I add X" proves nothing; tests specify what the code does, not all it must never do.

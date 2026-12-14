@@ -34,7 +34,8 @@ ends_in_unanswered_tool_call() {
 }
 
 has_live_mutation_run() {
-  for pid in $(pgrep -f "gremlins unleash"); do
+  # mutationlock: a run still waiting for the lock is alive too (air-tq7.8).
+  for pid in $(pgrep -f "gremlins unleash|mutationlock"); do
     cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
     [ "$cwd" = "$1" ] && return 0
   done

@@ -73,10 +73,25 @@ Don't use `export_test.go`. Name a local for its role, not its package:
 - **Probe only by removing or altering existing code:** disable a check, swap a route,
   break a struct tag the encoder relies on, misspell an enum constant. "No test fails
   if I add X" proves nothing; tests specify what the code does, not all it must never do.
-- **A surviving mutant in domain logic is a missing test** (`make mutate`). Test
-  coverage is a byproduct, never a target.
+- **A surviving mutant in domain logic is a missing test.** Test coverage is a
+  byproduct, never a target.
 - **A characterization test for moved code** may pass at once, but only after you've
   watched it fail by breaking the behavior it guards.
+
+## Mutation Testing
+
+A mutant is tested by its own package's tests alone, since they are its cover. One that
+lives, or that no test runs, survives and fails the run.
+
+- **`make mutate`** mutates the lines your branch changes since its merge base with
+  `origin/master` (`BASE=<ref>` names another), and the whole of each package whose
+  tests or `testdata` changed, since a weakened test changes no line of code.
+- **`make mutate-all`** mutates everything, at each checkpoint. It catches what
+  `make mutate` can't, like a change in one package, a test support package included,
+  that lets a mutant in another survive.
+- **Kill a survivor with a test.** Outside domain logic, one no test can kill, like an
+  equivalent mutant, takes a `//nomutant:<type> <why>` directive on its line, and the
+  handover names it.
 
 ## Acceptance Tests
 

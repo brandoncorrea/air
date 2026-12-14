@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stands in for go, recording each call's arguments as a line of $FAKE_STATE/calls, and
+# the diff.renames setting that gremlins' own git diff would read, as a line of
+# $FAKE_STATE/renames. A --diff run exits with $FAKE_DIFF_EXIT, if it is set.
+echo "$*" >>"$FAKE_STATE/calls"
+echo "$(git config --get diff.renames)" >>"$FAKE_STATE/renames"
+case " $* " in
+*" --diff "*) exit "${FAKE_DIFF_EXIT:-0}" ;;
+esac

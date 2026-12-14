@@ -1,7 +1,10 @@
 unleash:
-  integration: true
   output-statuses: "lc"
   timeout-coefficient: 3
+  # A mutant that lives, or that no test runs, fails the run.
+  threshold:
+    efficacy: 100
+    mutant-coverage: 100
   exclude-files:
     - "test/"
 

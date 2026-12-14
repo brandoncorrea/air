@@ -11,7 +11,8 @@ An open-source service that provides airspace data.
 - On Linux, a C compiler, for `go test -race`
 
 `make check` runs the checks, and needs the network for `govulncheck`. `make mutate` runs
-mutation testing.
+mutation testing on what a branch changes since `origin/master`, and `make mutate-all` on
+everything.
 
 ## The Supervisor
 

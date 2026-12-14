@@ -91,8 +91,9 @@ A change that breaks one of these isn't done:
    `rg`) before adding any. Duplicates fail review.
 4. **Done means checked,** in this order:
    - `make check` passes.
-   - `make mutate` leaves no survivor in your change that isn't killed or justified in
-     the handover. A survivor in domain logic is never justified.
+   - `make mutate` passes. It fails on a mutant in your change that survives: kill it,
+     or justify it as `docs/standards/testing.md` says. A survivor in domain logic is
+     never justified.
    - The handover is in the bead's mailbox (`docs/mail.md`), and the bead is
      `in_review` with the handover's file name noted on it.
 
@@ -138,7 +139,8 @@ make check                                                      # before you han
 When a standard or skill calls for them:
 
 ```bash
-make mutate                                               # mutation testing
+make mutate                                               # mutate what your branch changes
+make mutate-all                                           # mutate everything, at a checkpoint
 go test ./<pkg> -run '^$' -fuzz FuzzName -fuzztime 30s    # fuzz one target
 ```
 

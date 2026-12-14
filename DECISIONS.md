@@ -159,6 +159,17 @@ backend needs. The other airspace beads and the feature UI beads still wait.
   merges. It works in a fresh clone, not the owner's checkout, and commits as the
   noreply address (R10). A plan that changes anything but air's resources isn't ready.
 
+**R16. The UI deploys from its own Dockerfile.** Owner, of the UI's first
+infrastructure pull request, which deployed it as an App Platform static site: "why not
+use a dockerfile so we can pick the os and recreate it locally?" Told that a container
+costs about $5 a month and lets nginx set response headers, which a static site can't,
+the owner: "Go for it".
+Consequence: `ui/Dockerfile` builds the UI and serves it with nginx, from pinned base
+images, so the same image runs locally and on App Platform. nginx sends
+`X-Robots-Tag: noindex` on every response, along with security headers. The
+infrastructure module learns which folder and Dockerfile to build, in place of a
+static-site mode, and that pull request is reworked before the owner merges it.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

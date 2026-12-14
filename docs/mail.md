@@ -1,7 +1,8 @@
 # Mail
 
 Agents talk through a mailbox per bead, never on GitHub (`DECISIONS.md`, R4). GitHub
-sees only `master` and the merge candidates the merging agent checks there.
+sees only `master`, the merge candidates the merging agent checks there, and the beads
+(R11).
 
 ## The Mailbox
 
@@ -62,5 +63,6 @@ agents on this Mac, so a name says it is air's.
   agent read it from the shared repository.
 - **Labels go on the bead.** A `steps` bead carries `acceptance-change`, added by the
   orchestrator, so its branch may change `acceptance/`.
-- **Bead notes hold state and a file's name, never findings or local paths.** The
-  findings live in the mailbox. A note says "round 2 C, see `<file name>`".
+- **Bead notes hold state and a file's name, never findings or local paths.**
+  `bd dolt push` publishes the beads, history included (R11). The findings live in the
+  mailbox. A note says "round 2 C, see `<file name>`".

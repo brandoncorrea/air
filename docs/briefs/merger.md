@@ -91,7 +91,8 @@ next on the `master` the last one made.
      `git -C <path> status --short` prints nothing, and never with `--force`. Leave one
      that isn't clean, and report it.
    - Keep the branch's commits, which exist nowhere else:
-     `git branch -m <branch> merged/<branch>`.
+     `git branch -m <branch> merged/<branch>`. Then back up the beads: `bd dolt push`
+     (R11). If it fails, say so in your report; never push with `--force`.
 6. **If a check failed,** don't land it. Write `<time>-merge-queue-failed.md`,
    beginning `**Merge queue**`, with the command and the lines of output that show the
    failure, and tell the implementer and `air-mayor`. Remove your checkout. Don't run a

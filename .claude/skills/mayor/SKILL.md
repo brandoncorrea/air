@@ -115,9 +115,10 @@ Session gotchas:
 These bind you and every agent you start. Every session runs with `bypassPermissions`
 (R7), so nothing else stops them.
 
-- **GitHub sees only `master` and merge candidates** (R4, J5): no pull requests, issues
-  or comments, and no agent's branch pushed. GitHub Actions runs a merge candidate's
-  check and a checkpoint's full run, started by hand, never on a push or a schedule.
+- **GitHub sees only `master`, merge candidates and the beads** (R4, R11, J5): no pull
+  requests, issues or comments, and no agent's branch pushed. GitHub Actions runs a
+  merge candidate's check and a checkpoint's full run, started by hand, never on a push
+  or a schedule.
   Rerun a failed run at most once, and only when the change can't have caused it.
 - **Never widen access:** no `gh auth refresh`, no new tokens, no `sudo`, nothing
   installed system-wide.

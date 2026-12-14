@@ -99,6 +99,13 @@ Consequence: this repository's git email is GitHub's private address,
 On 2026-12-14 every bead's owner was changed to it and the beads' history collapsed to
 one commit. No agent writes the owner's personal email into a file, a bead or a commit.
 
+**R11. The beads are backed up to GitHub.** Asked whether to push the beads once no bead
+carried the owner's email, a change to R4, the owner: "Go for it".
+Consequence: GitHub also holds the beads, in `refs/dolt/data` rather than a branch. The
+merging agent pushes them after each landing (`bd dolt push`). Dolt keeps history, so
+anything that reaches a pushed bead stays public: notes carry state and file names,
+never findings, local paths or secrets (`docs/mail.md`).
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

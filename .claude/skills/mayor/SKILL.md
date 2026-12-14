@@ -79,8 +79,11 @@ Do these in order before dispatching anything.
   replaces you once you have run about a day (air-tq7.11). A fresh mayor reads the
   record better than you remember it, and your agents outlive you, so end every turn
   with each phase and note current.
-- **Usage limits:** the owner's other projects share the account. If a turn fails on a
-  usage limit, don't retry in a loop: note it on the beads in flight, and end your turn.
+- **Usage limits:** the owner's other projects share the account. A session waits for
+  the reset (`.claude/settings.json`), so one gone quiet may only be waiting: check
+  `claude logs <name>` before stopping it. If a turn still fails on a limit, as on a
+  spend limit or spent usage credits, don't retry in a loop: note it on the beads in
+  flight, and end your turn.
 
 ## Watching Agents
 
@@ -96,8 +99,9 @@ sh .claude/skills/mayor/watch-stalls.sh <sessionId>[:<checkout>] ...
   mutation run is alive in its checkout is waiting, not stalled.
 - **When it fires, look before acting** (`claude logs <name>`).
   - `GONE`: the agent stopped. Resume it, or replace it if it is past about 250k.
-  - `STALLED` or `QUIET`: stop it, then resume it with the command that stalled and
-    what to do instead.
+  - `QUIET` from an agent waiting out a usage limit: leave it.
+  - `STALLED` or `QUIET` otherwise: stop it, then resume it with the command that
+    stalled and what to do instead.
 - **It ends after about two hours** with no stall. Start it again while agents work.
 
 `context-size.sh`, next to this file, prints a session's context size.

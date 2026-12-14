@@ -63,6 +63,11 @@ agent checks each candidate before it lands (J5).
      --permission-mode bypassPermissions --model <model> "<prompt>")
    ```
 
+   `.claude/settings.json` gives every session in the checkout and its worktrees
+   `CLAUDE_CODE_RETRY_WATCHDOG=1`, so it waits out a usage limit instead of failing its
+   turn. Don't pass it in the environment: a background session doesn't take its
+   starter's.
+
    The prompt gives the bead id and title, the worktree's absolute path, the branch,
    the mailbox and the scratch directory, and tells the agent to read and follow
    `docs/briefs/test-author.md` for a `steps` bead (named `steps-<bead>`), and
@@ -154,6 +159,8 @@ Never share a design page or change who can see it: it is the owner's.
   has stopped, whatever it shows. So has one whose last record is a tool call with no
   result for fifteen minutes: a foreground call can't run past ten.
   `.claude/skills/mayor/watch-stalls.sh` checks both.
+- **Unless it is waiting out a usage limit.** A session waits for the reset, writing
+  nothing, so a quiet one may only be waiting: `claude logs <name>` shows it. Leave it.
 - **Restart it.** Stop the session, then resume it with a message that names the
   command that stalled and what to do instead.
 

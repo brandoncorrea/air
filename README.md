@@ -14,6 +14,19 @@ An open-source service that provides airspace data.
 mutation testing on what a branch changes since `origin/master`, and `make mutate-all` on
 everything.
 
+## The UI
+
+`ui/` holds a web UI for air. It needs Node.js 26 or later.
+
+```sh
+cd ui
+npm ci
+npm run dev
+```
+
+It reaches air at `http://localhost:8080`; set the `AIR_URL` environment variable to use
+another. `make -C ui check` runs its checks, and needs the network for `npm audit`.
+
 ## The Supervisor
 
 A launchd agent keeps the factory running while this Mac is on AC power and online. It

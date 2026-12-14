@@ -121,6 +121,7 @@ A change that breaks one of these isn't done:
 | `docs/standards/airspace-data.md` | Touching geometry, vertical limits, time, a source, or anything that reads or writes GeoJSON |
 | `docs/standards/security.md` | Touching a handler, input, a source, or what reaches a response or a log |
 | `docs/standards/performance.md` | Adding a request, a query, an index, a cache, or a source fetch or load |
+| `docs/standards/ui.md` | Touching `ui/` |
 | `docs/GLOSSARY.md` | Naming anything |
 | `docs/standards/documentation.md` | Writing a doc, a comment, or a commit message |
 | `docs/review-protocol.md` | Handing over or reviewing a change |
@@ -134,6 +135,7 @@ Each check prints little unless something fails, so go by the exit code.
 go test -race ./<pkg> -run 'TestName'                           # while red and green
 golangci-lint fmt && golangci-lint run && go test -race ./...   # after every change
 make check                                                      # before you hand over
+make -C ui check                                                # the same, when you touch ui/
 ```
 
 When a standard or skill calls for them:

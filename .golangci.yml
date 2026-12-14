@@ -1,4 +1,8 @@
 version: "2"
+run:
+  # Lints, and so compiles, the tagged tests that go test leaves out, without running them.
+  build-tags:
+    - live
 linters:
   enable:
     - containedctx

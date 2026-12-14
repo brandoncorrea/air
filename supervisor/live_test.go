@@ -23,7 +23,7 @@ import (
 
 // This test runs the supervisor under launchd on this Mac, beside the live mayor, so
 // every name in it is a stand-in and it touches only what it started (O1). It starts
-// real sessions on Haiku, so it stays out of make check. Run it by hand:
+// real sessions on Haiku, so make check lints it but never runs it. Run it by hand:
 //
 //	go test -tags live -run TestLive -v -timeout 20m ./supervisor
 const (

@@ -88,5 +88,5 @@ from the environment:
 | `AIR_REMOTE_CONTROL` | `claude remote-control --permission-mode bypassPermissions` |
 
 `go test -tags live -run TestLive -v -timeout 20m ./supervisor` runs the supervisor under
-launchd with stand-in names. It starts real sessions on Haiku, so it stays out of
-`make check`.
+launchd with stand-in names. It starts real sessions on Haiku, so `make check` compiles
+and lints it but never runs it.

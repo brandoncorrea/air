@@ -207,10 +207,9 @@ The record says where each bead is, so any mayor can pick it up.
   note each round's grade and verdict.
 - **Resuming.** A session that can't be resumed, or is past about 250k tokens, is
   replaced by a fresh one told it is resuming; the briefs say what that means.
-- **A fresh mayor about once a day.** After about a day, or three compactions, the mayor
-  sets every phase and note, tells the owner and stops dispatching; the supervisor
-  starts a fresh one (air-tq7.11), which reads the record better than the old one
-  remembers it.
+- **A fresh mayor about once a day.** The supervisor replaces a mayor that has run
+  about a day, between its turns (air-tq7.11). The fresh one reads the record better
+  than the old one remembers it, so the record must be current at every turn's end.
 - **Before ending a session** with agents still working, set each bead's phase and a
   note on what its agent was doing.
 

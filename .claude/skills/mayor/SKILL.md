@@ -75,10 +75,10 @@ Do these in order before dispatching anything.
 - **Weigh every new rule against its cost.** A new rule needs a failure that happened,
   and you name it.
 - **Staying alive:** you are a background session too, and one idle for about an hour
-  is stopped. With nothing to do, end your turn; the supervisor resumes or replaces you
-  (air-tq7.11). After about a day, or three compactions, set every phase and note, tell
-  the owner, and stop dispatching. A fresh mayor reads the record better than you
-  remember it, and your agents outlive you.
+  is stopped. With nothing to do, end your turn; the supervisor resumes you, and
+  replaces you once you have run about a day (air-tq7.11). A fresh mayor reads the
+  record better than you remember it, and your agents outlive you, so end every turn
+  with each phase and note current.
 - **Usage limits:** the owner's other projects share the account. If a turn fails on a
   usage limit, don't retry in a loop: note it on the beads in flight, and end your turn.
 

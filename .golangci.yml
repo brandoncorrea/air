@@ -5,11 +5,15 @@ linters:
     - contextcheck
     - depguard
     - errorlint
+    - exhaustive
     - gochecknoglobals
     - gochecknoinits
     - gocyclo
     - ireturn
     - modernize
+    - nilerr
+    - nilnesserr
+    - nilnil
     - revive
     - sloglint
     - unparam
@@ -24,6 +28,7 @@ linters:
               desc: use log/slog
     errcheck:
       check-blank: true
+      check-type-assertions: true
       exclude-functions:
         # Nothing actionable once the status and headers are already committed
         - "(net/http.ResponseWriter).Write"
@@ -43,8 +48,10 @@ linters:
     unparam:
       check-exported: true
   exclusions:
-    presets:
-      - std-error-handling
+    rules:
+      # Nothing to act on after reading (docs/standards/clean-code.md)
+      - linters: [errcheck]
+        source: '^\s*defer [\w.]+\.Close\(\)$'
 formatters:
   enable:
     - gci

@@ -61,7 +61,10 @@ next on the `master` the last one made.
    - each gate it lists is one the bead names or plainly calls for, like a make target
      or a workflow;
    - the diff of `CLAUDE.md` and `DECISIONS.md` changes neither a Safety Rule nor an
-     owner ruling.
+     owner ruling;
+   - until the check does it itself (air-tq7.15), `git diff --no-renames --name-only
+     origin/master...<branch> | grep -i '^\.claude/settings'` prints nothing, or only
+     `.claude/settings.json` on a bead labelled `settings-change` (R14).
 3. **Build the candidate.** In your checkout, run `git merge --squash <branch>` as a
    command of its own and read its exit code before going on. If it conflicts, run
    `git reset --hard` and report as step 6 says: the implementer merges `master` into

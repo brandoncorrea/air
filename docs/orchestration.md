@@ -54,7 +54,9 @@ agent checks each candidate before it lands (J5).
    claimed. Label a `steps` bead `acceptance-change` now
    (`bd label add <bead> acceptance-change`): its agent runs the protected-paths check
    before it hands over. No other bead may change `acceptance/`, beyond removing from
-   `acceptance/pending` the scenarios it makes pass.
+   `acceptance/pending` the scenarios it makes pass. Label a bead `settings-change`
+   only once the owner has approved its change to `.claude/settings.json`, quoting the
+   approval on the bead (R14).
 3. Start the agent as a background session, from a subshell so your own directory
    doesn't move:
 

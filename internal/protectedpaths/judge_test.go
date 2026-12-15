@@ -55,6 +55,49 @@ func TestRefusesAProcessDocUnderANameThisMacTakesForIt(t *testing.T) {
 	}
 }
 
+// The go command reads a go.work in the folder it runs in or any above, and its replace
+// directives override go.mod's.
+func TestRefusesAGoWorkFile(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+	}{
+		{"at the root", "go.work"},
+		{"its sums", "go.work.sum"},
+		{"in a folder", "cmd/go.work"},
+		{"its sums in a folder", "cmd/go.work.sum"},
+		{"in another letter case", "Go.Work"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			require.Equal(t,
+				[]protectedpaths.Refusal{{Path: c.path, Reason: protectedpaths.ModuleOverride}},
+				judgePath(c.path).Refusals)
+		})
+	}
+}
+
+// With a vendor/modules.txt the go command builds from vendor/, unchecked against go.sum.
+func TestRefusesAnythingUnderAVendorFolder(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+	}{
+		{"its list of modules", "vendor/modules.txt"},
+		{"a vendored file", "vendor/golang.org/x/vuln/main.go"},
+		{"in a folder", "internal/vendor/modules.txt"},
+		{"in another letter case", "Vendor/modules.txt"},
+		{"as a file in the folder's place", "vendor"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			require.Equal(t,
+				[]protectedpaths.Refusal{{Path: c.path, Reason: protectedpaths.ModuleOverride}},
+				judgePath(c.path).Refusals)
+		})
+	}
+}
+
 // Git records a file, symlink or submodule at each of these, and this Mac puts it in the
 // folder's place on checkout.
 func TestRefusesAPathWhereAFolderOfProtectedPathsIs(t *testing.T) {
@@ -243,6 +286,8 @@ func TestListsAChangeToAGateWithoutRefusingIt(t *testing.T) {
 		{"a workflow", ".github/workflows/check.yml"},
 		{"the mutation run's script", "mutation/changed.sh"},
 		{"the versions of the mutation and vulnerability tools", "go.mod"},
+		{"a module in a folder, which takes the folder out of ./...", "cmd/tool/go.mod"},
+		{"the sums of a module in a folder", "cmd/tool/go.sum"},
 		{"the command make mutate runs through", "cmd/mutationlock/main.go"},
 		{"the lock that passes on the mutation run's exit code", "internal/mutationlock/run.go"},
 		{"the command that runs the protected-paths check", "cmd/protectedpaths/main.go"},

@@ -34,6 +34,8 @@ const (
 	ScenarioFile          Reason = "a scenario file, which only the owner's acceptance session changes"
 	RulesUnderAnotherName Reason = "a name this Mac takes for CLAUDE.md or DECISIONS.md"
 	InPlaceOfAFolder      Reason = "in the place of a folder that holds protected paths"
+	// CLAUDE.md rule 9: no way round dependency safety.
+	ModuleOverride Reason = "a go.work file or a vendor/ folder, which swap the modules the checks build from"
 )
 
 // ReportedByFsck is why an object the branch adds is refused, given the id of what git fsck

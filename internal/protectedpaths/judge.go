@@ -151,6 +151,8 @@ func reasonToRefuse(path string, change Change, labels []string) (Reason, bool) 
 		return PersonalSettings, true
 	case isAt(folded, sharedSettings):
 		return reasonToRefuseSharedSettings(path, change, labels)
+	case isModuleOverride(folded):
+		return ModuleOverride, true
 	case isInPlaceOfAProtectedFolder(folded):
 		return InPlaceOfAFolder, true
 	case isAnotherNameForRules(path, folded):
@@ -186,7 +188,11 @@ func reasonToRefuseUnderAcceptance(path string, change Change, labels []string) 
 func isGate(path string) bool {
 	folded := fold(path)
 	name := folded[strings.LastIndex(folded, "/")+1:]
-	return beginsWithAny(folded, gates()) || beginsWithAny(name, gateNames())
+	isInAFolder := name != folded
+	// A go.mod in a folder takes it out of ./..., so the checks skip it. The root's go.sum
+	// only follows go.mod, which gates() lists.
+	isModuleInAFolder := isInAFolder && (name == "go.mod" || name == "go.sum")
+	return beginsWithAny(folded, gates()) || beginsWithAny(name, gateNames()) || isModuleInAFolder
 }
 
 // beginsWithAny reports whether a folded path or name begins with any of the beginnings,
@@ -229,4 +235,12 @@ func isAnotherNameForRules(path, folded string) bool {
 
 func isAtAny(folded string, names []string) bool {
 	return slices.ContainsFunc(names, func(name string) bool { return isAt(folded, name) })
+}
+
+// isModuleOverride reports whether a folded path names a go.work file or its sums, or lies
+// under a folder named vendor, in any folder.
+func isModuleOverride(folded string) bool {
+	parts := strings.Split(folded, "/")
+	name := parts[len(parts)-1]
+	return name == "go.work" || name == "go.work.sum" || slices.Contains(parts, "vendor")
 }

@@ -53,8 +53,9 @@ mechanics.
 
 Write each round to the mailbox as `<time>-reviewer-roundN.md`, with `<time>` from
 `date -u +%Y%m%dT%H%M%SZ` in the command that writes it, never typed (`docs/mail.md`).
-Its first line names the head you reviewed and the verdict: `**Reviewer — round N** on <commit>: PASS`, or
-`FAIL`. Then give the grade, the findings numbered `F1`, `F2`, …, and the verdict.
+Its first line names the head you reviewed and the verdict:
+`**Reviewer — round N** on <commit>: PASS`, or `FAIL`. Then give the grade, the
+findings numbered `F1`, `F2`, …, and the verdict.
 Write repo-relative paths; never paste an absolute path from this machine. Tell the
 implementer and `air-mayor`. A PASS on the branch's head sends it to the merge queue.
 

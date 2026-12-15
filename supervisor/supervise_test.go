@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -126,12 +127,15 @@ func TestSuperviseRestartsRemoteControlInTheCheckoutAfterItExits(t *testing.T) {
 	t.Parallel()
 	s := startSupervisor(t, "remote-control")
 
-	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 2 }, soon, tick)
+	// Wait for both: it logs the restart after the run begins, so either may come first.
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.GreaterOrEqual(c, len(s.remoteControlRuns(t)), 2)
+		require.Contains(c, s.log(t), "): it exited with status 0")
+	}, soon, tick)
 	for _, run := range s.remoteControlRuns(t) {
 		require.True(t, strings.HasPrefix(run, s.checkout+" "), run)
 	}
 	require.Contains(t, s.log(t), "): the supervisor started")
-	require.Contains(t, s.log(t), "): it exited with status 0")
 }
 
 func TestSuperviseLeavesNothingRunningOnceStopped(t *testing.T) {

@@ -202,6 +202,20 @@ Consequence: a branch may add or change a root `.mcp.json`, anything under
 `.claude/agents/`, or the hooks in a skill's frontmatter only when its bead is labelled
 `settings-change`, on R14's terms. Other skill edits need only review.
 
+**R21. Agents' worktrees live outside the checkout.** Told that a session started in the
+main checkout loads a worktree's `CLAUDE.md` and `.claude/rules/` once it reads a file
+there, so an unreviewed branch's instructions could reach the mayor and the merge queue,
+the owner chose to move new worktrees to a sibling folder, `air.worktrees/` beside the
+checkout ("Yes, sibling folder").
+Consequence: new worktrees go to the sibling folder; those already in `.worktrees/`
+finish where they are.
+
+**R22. R17 covers Playwright's image, and pulled images may stay.** Asked whether
+running the UI's tests inside Playwright's official Docker image is testing the UI
+locally, the owner chose "Yes, covered", and to keep the pulled image ("Keep it").
+Consequence: an agent may run the UI's tests in Playwright's image without asking, on
+R17's terms. An image pulled for such a test stays on disk for the next run.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

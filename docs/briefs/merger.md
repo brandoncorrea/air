@@ -101,9 +101,11 @@ next on the `master` the last one made.
    doesn't, add `gh run view <run-id> --log-failed` to that log. The run does
    `make check`, `make mutate` against `master`, and `make -C ui check` when the
    candidate touches `ui/`. It builds and runs air's image when the candidate changes
-   `Dockerfile`, `Dockerfile.dockerignore` or `.dockerignore`, and the UI's, through
-   `make -C ui image-check`, when it changes `ui/Dockerfile`,
-   `ui/Dockerfile.dockerignore`, `ui/.dockerignore` or `ui/nginx.conf`. Note its URL,
+   `Dockerfile`, `Dockerfile.dockerignore`, `.dockerignore`, `go.mod` or `go.sum`, and
+   the UI's, through `make -C ui image-check`, when it changes `ui/Dockerfile`,
+   `ui/Dockerfile.dockerignore`, `ui/.dockerignore`, `ui/nginx.conf`,
+   `ui/package.json`, `ui/package-lock.json` or `ui/.npmrc`. It runs `make -C ui check`
+   also when a root file that check reads changes, like `package.json` or `.gitignore`. Note its URL,
    its result and its time.
 5. **Land it, if the run passed or none was needed.**
    - `git fetch origin`, and compare `origin/master` with the commit you started from:

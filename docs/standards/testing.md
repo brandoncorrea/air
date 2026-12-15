@@ -91,6 +91,8 @@ A mutant is tested by its own package's tests alone, since they are its cover. O
 lives, or that no test runs, survives and fails the run, and so does one that `ERRORED` or
 timed out (`TIMED OUT` or `RUN TIMED OUT`): gremlins reached no verdict on it, and no
 verdict is unknown. A test that hangs where it could fail at once must fail fast.
+The limit of a mutant is never under two minutes (`timeout-min`), so a quick coverage run
+doesn't set one that workers sharing a busy machine miss.
 A timeout that isn't a hang is a finding: find its cause and file a bead with the log; never
 rerun the mutation run to get it green.
 

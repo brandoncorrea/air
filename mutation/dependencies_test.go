@@ -1,6 +1,7 @@
 package mutation_test
 
 import (
+	"encoding/json/v2"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -95,7 +96,7 @@ func TestPositive(t *testing.T) {
 }
 `
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "app/app_test.go"), []byte(test), 0o600))
-			cmd := exec.CommandContext(t.Context(), "go", "tool", "gremlins", "unleash", "--timeout-max", "1s")
+			cmd := exec.CommandContext(t.Context(), "go", "tool", "gremlins", "unleash", "--timeout-min", "1s", "--timeout-max", "1s")
 			cmd.Dir = dir
 
 			out, err := cmd.CombinedOutput()
@@ -105,4 +106,23 @@ func TestPositive(t *testing.T) {
 			require.Equal(t, 12, exit.ExitCode(), string(out))
 		})
 	}
+}
+
+// A quick coverage run on a quiet machine sets a timeout the mutants miss once their workers
+// share a busy one: the limit never drops below the floor .gremlins.yaml sets. The dry run's
+// report gives the limit, in seconds, without a mutant having to take that long.
+func TestGremlinsTimeoutHasAFloorOfTwoMinutes(t *testing.T) {
+	t.Parallel()
+	dir := newModuleWithDependency(t)
+	report := filepath.Join(t.TempDir(), "report.json")
+
+	goIn(t, dir, "tool", "gremlins", "unleash", "--dry-run", "--output", report)
+
+	data, err := os.ReadFile(report)
+	require.NoError(t, err)
+	var got struct {
+		Timeout float64 `json:"timeout"`
+	}
+	require.NoError(t, json.Unmarshal(data, &got))
+	require.InDelta(t, 120, got.Timeout, 0, "a coverage run under a second must still get the floor")
 }

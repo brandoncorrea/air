@@ -1,6 +1,9 @@
 unleash:
   output-statuses: "lc"
   timeout-coefficient: 3
+  # A quick coverage run on a quiet machine must not set a limit the mutants miss when
+  # their workers share a busy one: the slowest kill seen at load 25-33 took 77s.
+  timeout-min: 2m
   # A mutant that lives, or that no test runs, fails the run.
   threshold:
     efficacy: 100

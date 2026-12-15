@@ -3,7 +3,7 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build, resolveConfig } from 'vite'
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 
 import { policyNginxSends } from './csp.ts'
 
@@ -12,7 +12,13 @@ let site: string
 
 beforeAll(async () => {
   site = await mkdtemp(join(tmpdir(), 'air-ui-'))
-  await build({ root, logLevel: 'silent', build: { outDir: site, emptyOutDir: true } })
+  // Vitest sets NODE_ENV=test, which Vite would bundle React's development code for.
+  vi.stubEnv('NODE_ENV', 'production')
+  try {
+    await build({ root, logLevel: 'silent', build: { outDir: site, emptyOutDir: true } })
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })
 
 afterAll(() => rm(site, { recursive: true, force: true }))
@@ -40,6 +46,18 @@ test('the built site calls air at https://air-api.bwawan.com', async () => {
   expect(code.join().match(/https:\/\/[\w.-]*bwawan\.com[^"'`\s)]*/g)).toEqual([
     'https://air-api.bwawan.com',
   ])
+})
+
+test('the built site carries React production code, not development code', async () => {
+  const files = await readdir(site, { recursive: true })
+  const scripts = files.filter((file) => file.endsWith('.js'))
+
+  const code = await Promise.all(scripts.map((script) => readFile(join(site, script), 'utf8')))
+
+  // Only React's development build holds this warning's text.
+  expect(code.some((script) => script.includes('Each child in a list should have a unique'))).toBe(
+    false,
+  )
 })
 
 test('the built site has no robots.txt to keep a crawler from reading the noindex', async () => {

@@ -93,6 +93,10 @@ func gates() []string {
 		"go.mod",
 		// The lock make mutate runs through, which runs gremlins in its place.
 		"cmd/mutationlock/", "internal/mutationlock/",
+		// The merging agent's own check, which governs every later merge.
+		"cmd/protectedpaths/", "internal/protectedpaths/",
+		// Its test keeps golangci-lint building every Go file, build tags included.
+		"internal/lintconfig/",
 		// air-api.bwawan.com's image.
 		"Dockerfile", ".dockerignore",
 		// make -C ui check. vitest reads vitest.config before vite.config, oxlint skips

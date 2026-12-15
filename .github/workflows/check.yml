@@ -81,7 +81,11 @@ jobs:
             changed=$(git diff --name-only --merge-base origin/master HEAD -- "${@:2}")
             if [ -n "$changed" ]; then echo "$1=true" >> "$GITHUB_OUTPUT"; fi
           }
-          flag ui ui
+          # ui/ and the root files its check reads: npm in ui/ takes a root package.json
+          # as its workspace, with that root's lock and .npmrc, and oxlint, tsc and Git
+          # read the root's ignore, config and attributes files (decisions/air-tq7.13.md, D2).
+          flag ui ui package.json package-lock.json npm-shrinkwrap.json .npmrc .gitignore \
+            .gitattributes '.oxlintrc*' 'oxlint.config*' 'tsconfig*' 'jsconfig*'
           # BuildKit reads <Dockerfile>.dockerignore in place of the context's .dockerignore.
           flag air-image Dockerfile Dockerfile.dockerignore .dockerignore
           flag ui-image ui/Dockerfile ui/Dockerfile.dockerignore ui/.dockerignore ui/nginx.conf

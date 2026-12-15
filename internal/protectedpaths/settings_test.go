@@ -1,6 +1,8 @@
 package protectedpaths_test
 
 import (
+	"fmt"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -158,4 +160,50 @@ func TestRefusesThePersonalSettingsWhateverTheLabels(t *testing.T) {
 				verdict.Refusals)
 		})
 	}
+}
+
+// Air has no submodules, and a commit a gitlink names can hold any protected path.
+func TestRefusesAGitlinkWhateverTheLabels(t *testing.T) {
+	for _, path := range []string{"tools", "ui/vendored", "docs/Brieﬆs"} {
+		t.Run(path, func(t *testing.T) {
+			r := newRepo(t)
+			inner := r.commit(tree{".claude/settings.json": file("{}")})
+			base := r.commit(tree{"README.md": file("1")})
+			head := r.commit(tree{"README.md": file("1"), path: gitlink(inner)}, base)
+
+			out := run(t, "-base", base, "-head", head, "-labels", "settings-change,acceptance-change")
+
+			require.Equal(t, output{
+				code:   1,
+				stdout: "Refused:\n  " + fmt.Sprintf("%+q", path) + ": " + string(protectedpaths.Submodule) + "\n",
+			}, out)
+		})
+	}
+}
+
+func TestRefusesAGitmodulesFileInAnyFolderWhateverItsLetterCase(t *testing.T) {
+	for _, path := range []string{".gitmodules", "ui/.GitModules", ".gitmoduleſ"} {
+		t.Run(path, func(t *testing.T) {
+			require.Equal(t,
+				[]protectedpaths.Refusal{{Path: path, Reason: protectedpaths.Submodule}},
+				judgePath(path, "settings-change", "acceptance-change").Refusals)
+		})
+	}
+}
+
+// git diff-tree leaves out a gitlink that the .gitmodules of the checkout the check runs
+// in marks ignore = all (air-tq7.32 review, F1).
+func TestRefusesAGitlinkTheCheckoutsGitmodulesIgnores(t *testing.T) {
+	r := newRepo(t)
+	require.NoError(t, os.WriteFile(".gitmodules", []byte("[submodule \"x\"]\n\tpath = tools\n\tignore = all\n"), 0o600))
+	inner := r.commit(tree{".claude/settings.json": file("{}")})
+	base := r.commit(tree{"README.md": file("1")})
+	head := r.commit(tree{"README.md": file("1"), "tools": gitlink(inner)}, base)
+
+	out := run(t, "-base", base, "-head", head, "-labels", "settings-change,acceptance-change")
+
+	require.Equal(t, output{
+		code:   1,
+		stdout: "Refused:\n  \"tools\": " + string(protectedpaths.Submodule) + "\n",
+	}, out)
 }

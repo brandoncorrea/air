@@ -43,6 +43,16 @@ type stored struct {
 func file(text string) entry      { return entry{mode: "100644", text: text} }
 func symlink(target string) entry { return entry{mode: "120000", text: target} }
 
+// gitlink is a submodule's entry, which names a commit instead of holding a blob.
+func gitlink(commit string) entry { return entry{mode: "160000", text: commit} }
+
+func (r repo) objectOf(e entry) string {
+	if e.mode == "160000" {
+		return e.text
+	}
+	return r.blob(e.text)
+}
+
 // newRepo makes a repository and runs the rest of the test in it, so the test can't run
 // in parallel.
 func newRepo(t *testing.T) repo {
@@ -65,7 +75,7 @@ func (r repo) commit(files tree, parents ...string) string {
 	require.NoError(r.t, os.RemoveAll(r.index))
 	var entries strings.Builder
 	for _, path := range slices.Sorted(maps.Keys(files)) {
-		entries.WriteString(files[path].mode + " " + r.blob(files[path].text) + "\t" + path + "\n")
+		entries.WriteString(files[path].mode + " " + r.objectOf(files[path]) + "\t" + path + "\n")
 	}
 	r.git(entries.String(), "update-index", "--add", "--index-info")
 	return r.commitTree(r.git("", "write-tree"), parents)

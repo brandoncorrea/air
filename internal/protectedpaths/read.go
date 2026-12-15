@@ -8,12 +8,16 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
 // regularFile is how git ls-tree -z begins a regular file's entry. A symlink, an
 // executable, a folder or a submodule at the path begins otherwise.
 const regularFile = "100644 blob "
+
+// gitlinkMode is the mode of a submodule's entry.
+const gitlinkMode = "160000"
 
 // fsckReportLine is how Git writes what git fsck finds wrong with an object, after a
 // prefix Git may translate: "object <id>: <message id>: <message>".
@@ -37,7 +41,8 @@ func Read(ctx context.Context, base, head string) (Change, error) {
 	mergeBase = strings.TrimSpace(mergeBase)
 
 	// -z prints each path raw; without it, git quotes one that isn't plain ASCII.
-	names, err := git(ctx, "diff-tree", "-r", "-z", "--name-only", mergeBase, headCommit)
+	// --ignore-submodules=none: else a .gitmodules in this checkout hides a gitlink it marks ignore = all.
+	changes, err := git(ctx, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--ignore-submodules=none", mergeBase, headCommit)
 	if err != nil {
 		return Change{}, err
 	}
@@ -57,12 +62,29 @@ func Read(ctx context.Context, base, head string) (Change, error) {
 	if err != nil {
 		return Change{}, err
 	}
+	paths, gitlinks := pathsOf(changes)
 	return Change{
 		SettingsReplaced: firstEntryIsNotARegularFile(settings),
-		Paths:            strings.FieldsFunc(names, func(r rune) bool { return r == 0 }),
+		Paths:            paths,
+		Gitlinks:         gitlinks,
 		Pending:          Versions{Before: before, After: after},
 		FsckReports:      reports,
 	}, nil
+}
+
+// pathsOf splits git diff-tree -r -z --raw into the paths it lists and those it lists
+// as a gitlink now: each ":<old mode> <new mode> <old id> <new id> <status>" is followed
+// by its path.
+func pathsOf(raw string) (paths, gitlinks []string) {
+	fields := strings.FieldsFunc(raw, func(r rune) bool { return r == 0 })
+	for pair := range slices.Chunk(fields, 2) {
+		meta, path := pair[0], pair[1]
+		paths = append(paths, path)
+		if strings.Fields(meta)[1] == gitlinkMode {
+			gitlinks = append(gitlinks, path)
+		}
+	}
+	return paths, gitlinks
 }
 
 // firstEntryIsNotARegularFile reports whether git ls-tree -z lists an entry at one path,

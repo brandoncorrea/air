@@ -13,6 +13,8 @@ import (
 type Change struct {
 	// Paths are the paths the branch adds, changes or deletes, as Git records them.
 	Paths []string
+	// Gitlinks are the paths where the branch adds or changes a submodule's entry.
+	Gitlinks []string
 	// Pending is acceptance/pending where the branch left master and at its head.
 	Pending Versions
 	// SettingsReplaced reports that the first entry the head holds at exactly
@@ -144,6 +146,13 @@ func Judge(change Change, labels []string) Verdict {
 
 func reasonToRefuse(path string, change Change, labels []string) (Reason, bool) {
 	folded := fold(path)
+	if isSubmodule(path, folded, change) {
+		return Submodule, true
+	}
+	return reasonToRefuseOtherwise(path, folded, change, labels)
+}
+
+func reasonToRefuseOtherwise(path, folded string, change Change, labels []string) (Reason, bool) {
 	switch {
 	case isAtAny(folded, processDocs()):
 		return ProcessDoc, true
@@ -252,4 +261,10 @@ func isModuleOverride(folded string) bool {
 	parts := strings.Split(folded, "/")
 	name := parts[len(parts)-1]
 	return name == "go.work" || name == "go.work.sum" || slices.Contains(parts, "vendor")
+}
+
+// isSubmodule reports whether a path is a gitlink the branch adds, or a folded path names
+// a .gitmodules file, in any folder.
+func isSubmodule(path, folded string, change Change) bool {
+	return slices.Contains(change.Gitlinks, path) || folded[strings.LastIndex(folded, "/")+1:] == ".gitmodules"
 }

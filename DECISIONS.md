@@ -193,6 +193,15 @@ small and self-contained: libraries from a CDN the page may load, and fixture da
 the base map as the page's own files. It relays the page's link, and later the owner's
 comments, back to the orchestrator.
 
+**R20. R14's approval also covers MCP servers, agent definitions and skill hooks.**
+Told that a root `.mcp.json` starts its servers in every later session without asking,
+that a file under `.claude/agents/` can set permissions, hooks and servers, and that a
+skill's frontmatter can carry hooks, the owner chose to need their approval for all
+three.
+Consequence: a branch may add or change a root `.mcp.json`, anything under
+`.claude/agents/`, or the hooks in a skill's frontmatter only when its bead is labelled
+`settings-change`, on R14's terms. Other skill edits need only review.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

@@ -58,7 +58,8 @@ next on the `master` the last one made.
      any of these, for a folder that holds them, for `acceptance/`, or for `CLAUDE.md`
      or `DECISIONS.md`. Any other change to `acceptance/` needs the bead labelled
      `acceptance-change`, apart from scenario ids removed from `acceptance/pending`.
-     It refuses a change to `.claude/settings.json` unless the bead is labelled
+     It refuses a `go.work`, a `go.work.sum` and anything under a `vendor/` folder,
+     wherever they are. It refuses a change to `.claude/settings.json` unless the bead is labelled
      `settings-change` (R14). Whatever the labels, it refuses another name for that
      file, anything but one plain file in its place, and any change to
      `.claude/settings.local.json`, and any object the branch adds that `git fsck`'s
@@ -66,7 +67,7 @@ next on the `master` the last one made.
      order. Through `go run`, any code but 0 shows as
      `exit status <code>`;
    - each gate it lists is one the bead names or plainly calls for, like a make target,
-     a workflow or a module in `go.mod`;
+     a workflow, a module in `go.mod`, or a `go.mod` or `go.sum` in a folder;
    - the diff of `CLAUDE.md` and `DECISIONS.md` changes neither a Safety Rule nor an
      owner ruling.
 3. **Build the candidate.** In your checkout, run `git merge --squash <branch>` as a

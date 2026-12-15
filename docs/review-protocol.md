@@ -60,11 +60,14 @@ The reviewer runs the checks itself and does not take the author's word for them
    what is deployed: CI workflows, `Makefile`, `.golangci.yml`, `.gremlins.yaml`,
    `mutation/`, the mutation lock (`cmd/mutationlock/`, `internal/mutationlock/`), the
    protected-paths check (`cmd/protectedpaths/`, `internal/protectedpaths/`), the
-   lint-config test (`internal/lintconfig/`), `go.mod`, any `.gitattributes`, `ui/`'s
-   Makefile, package files and lint, type-check and test configs, the Dockerfiles and
-   `.dockerignore`s, `ui/nginx.conf`, the acceptance harness, `acceptance/pending`. Each
-   one must be asked for by the bead or justified in the handover. Check that it
-   doesn't loosen a gate for the code beside it.
+   lint-config test (`internal/lintconfig/`), `go.mod`, a `go.mod` or `go.sum` in a
+   folder, any `.gitattributes`, `ui/`'s Makefile, package files and lint, type-check
+   and test configs, the Dockerfiles and `.dockerignore`s, `ui/nginx.conf`, the
+   acceptance harness, `acceptance/pending`. Each one must be asked for by the bead or
+   justified in the handover. Check that it doesn't loosen a gate for the code beside
+   it. The protected-paths check refuses a `go.work`, a `go.work.sum` and anything
+   under a `vendor/` folder, wherever they are: a `go.work` replace is CLAUDE.md rule
+   9's `replace` by another name.
 
 Reviewers cite the rule a finding breaks: a bead criterion, a scenario, a Safety Rule,
 or a section of a standard. Do not enforce rules that aren't written down. If a rule

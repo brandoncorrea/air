@@ -7,6 +7,8 @@ unleash:
     mutant-coverage: 100
   exclude-files:
     - "test/"
+    # A dependency's .go files: gremlins walks the tree, past go.mod's ignore.
+    - "node_modules/"
 
 mutants:
   invert-assignments:

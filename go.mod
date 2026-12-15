@@ -50,3 +50,6 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	gotest.tools/gotestsum v1.13.0 // indirect
 )
+
+// A dependency npm installs may ship .go files, which are not this module's.
+ignore node_modules

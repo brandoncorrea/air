@@ -56,6 +56,8 @@ from `date -u +%Y%m%dT%H%M%SZ` in the command that writes it, never typed.
    domain logic, mark it as `docs/standards/testing.md` says and name it in the
    handover. `make mutate` can't mutate a shell script, so mutate each line you changed
    in one by hand, run its tests against each mutant, and put the log in `files/`.
+   When you touch `ui/`, run `make -C ui mutate` too, with its log in `files/`, and
+   handle what it can't mutate as `docs/standards/ui.md`, Tests and Mutants, says.
 4. Run the protected-paths check and the diff of `CLAUDE.md` and `DECISIONS.md` from the
    merging agent's step 2 (`docs/briefs/merger.md`), in your worktree, with `HEAD` for
    `<branch>`. Skip its `git worktree add`. Anything it would stop on means stop and
@@ -91,7 +93,8 @@ The reviewer, `review-<bead>`, tells you when it writes a round to the mailbox. 
   written since your last round in the same file, and copy each into
   `decisions/<bead>.md`.
 - Write it once every item is answered and `make check` and `make mutate` pass on that
-  commit. A round that changes only Markdown needs `make check` alone.
+  commit, and `make -C ui mutate` too when the round touches `ui/`. A round that
+  changes only Markdown needs `make check` alone.
 - Tell the reviewer and `air-mayor`.
 - The mayor is not the owner. Credit its rulings to the orchestrator wherever you
   record them.

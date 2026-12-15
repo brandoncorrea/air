@@ -102,8 +102,9 @@ next on the `master` the last one made.
    with `run_in_background`, its output in the mailbox's `files/` as
    `<time>-merge-queue-actions-<commit>.log`. The run passes only if it exits 0; if it
    doesn't, add `gh run view <run-id> --log-failed` to that log. The run does
-   `make check`, `make mutate` against `master`, and `make -C ui check` when the
-   candidate touches `ui/`. It builds and runs air's image when the candidate changes
+   `make check`, `make mutate` against `master`, and `make -C ui check` and
+   `make -C ui mutate` against `master` when the candidate touches `ui/`. It builds
+   and runs air's image when the candidate changes
    `Dockerfile`, `Dockerfile.dockerignore`, `.dockerignore`, `go.mod` or `go.sum`, and
    the UI's, through `make -C ui image-check`, when it changes `ui/Dockerfile`,
    `ui/Dockerfile.dockerignore`, `ui/.dockerignore`, `ui/nginx.conf`,

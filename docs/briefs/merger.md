@@ -64,13 +64,19 @@ next on the `master` the last one made.
      It refuses a `go.work`, a `go.work.sum` and anything under a `vendor/` folder,
      wherever they are. Below the root, it refuses a `.mcp.json` and anything named
      `.claude` or under a folder of that name, whatever the labels. It refuses any
-     submodule (a gitlink) and any `.gitmodules`, wherever they are. It refuses a
-     change to `.claude/settings.json` unless the bead is labelled `settings-change`
-     (R14). Whatever the labels, it refuses another name for that
-     file, anything but one plain file in its place, and any change to
-     `.claude/settings.local.json`, and any object the branch adds that `git fsck`'s
-     strict checks reject, like a tree holding a path twice or its entries out of Git's
-     order. Through `go run`, any code but 0 shows as
+     submodule (a gitlink) and any `.gitmodules`, wherever they are. Unless the bead is
+     labelled `settings-change` (R14, R20), it refuses a change to
+     `.claude/settings.json`, the root's `.mcp.json` or anything under
+     `.claude/agents/`. Without that label it also refuses a skill's `SKILL.md` or a
+     file under `.claude/commands/` that gains, loses or changes hooks; any change to
+     one that has hooks before or after; one whose frontmatter it can't read; and one
+     under another spelling. Whatever the labels, it refuses another name for
+     `.claude/settings.json` or `.mcp.json`; anything but one plain file at either,
+     under `.claude/agents/`, or at a skill's or command's file; an entry in the place
+     of `.claude/agents`, a skill's folder, a `SKILL.md` or `.claude/commands`; any
+     change to `.claude/settings.local.json`; and any object the branch adds that
+     `git fsck`'s strict checks reject, like a tree holding a path twice or its entries
+     out of Git's order. Through `go run`, any code but 0 shows as
      `exit status <code>`;
    - each gate it lists is one the bead names or plainly calls for, like a make target,
      a workflow, a module in `go.mod`, or a `go.mod` or `go.sum` in a folder;

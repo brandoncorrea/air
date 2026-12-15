@@ -62,7 +62,8 @@ next on the `master` the last one made.
      `acceptance-change`, apart from scenario ids removed from `acceptance/pending`.
      It refuses a `go.work`, a `go.work.sum` and anything under a `vendor/` folder,
      wherever they are. Below the root, it refuses a `.mcp.json` and anything named
-     `.claude` or under a folder of that name, whatever the labels. It refuses a
+     `.claude` or under a folder of that name, whatever the labels. It refuses any
+     submodule (a gitlink) and any `.gitmodules`, wherever they are. It refuses a
      change to `.claude/settings.json` unless the bead is labelled `settings-change`
      (R14). Whatever the labels, it refuses another name for that
      file, anything but one plain file in its place, and any change to

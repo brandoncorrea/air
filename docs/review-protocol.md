@@ -68,7 +68,8 @@ The reviewer runs the checks itself and does not take the author's word for them
    it. The protected-paths check refuses a `go.work`, a `go.work.sum` and anything
    under a `vendor/` folder, wherever they are: a `go.work` replace is CLAUDE.md rule
    9's `replace` by another name. Below the root, it refuses a `.mcp.json` and anything
-   named `.claude` or under a folder of that name, whatever the labels.
+   named `.claude` or under a folder of that name, whatever the labels. It refuses any
+   submodule (a gitlink) and any `.gitmodules`, wherever they are.
 
 Reviewers cite the rule a finding breaks: a bead criterion, a scenario, a Safety Rule,
 or a section of a standard. Do not enforce rules that aren't written down. If a rule

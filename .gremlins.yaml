@@ -5,6 +5,9 @@ unleash:
   threshold:
     efficacy: 100
     mutant-coverage: 100
+  # A mutant that errored or timed out has no verdict, and no verdict fails the run. A test
+  # that hangs where it could fail at once should fail fast.
+  fail-on: errored, timed-out
   exclude-files:
     - "test/"
     # A dependency's .go files: gremlins walks the tree, past go.mod's ignore.

@@ -59,3 +59,50 @@ func TestGremlinsSkipsDependencies(t *testing.T) {
 	require.Contains(t, out, "app/app.go")
 	require.NotContains(t, out, "node_modules")
 }
+
+// A mutant whose test run reaches no verdict, because it ends by a signal or hangs, fails
+// the run: gremlins' own exit code for that is 12, and .gremlins.yaml asks for it. The other
+// mutant is killed, since a run with no verdict on any mutant fails whatever the config says.
+func TestGremlinsFailsOnAMutantWithNoVerdict(t *testing.T) {
+	t.Parallel()
+	for name, noVerdict := range map[string]string{
+		"errored":   "syscall.Kill(os.Getpid(), syscall.SIGKILL)",
+		"timed out": "time.Sleep(time.Hour)",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir := newModuleWithDependency(t)
+			test := `package app_test
+
+import (
+	"os"
+	"syscall"
+	"testing"
+	"time"
+
+	"bwawan.com/air/app"
+)
+
+var _, _, _ = os.Getpid, syscall.Kill, time.Sleep
+
+func TestPositive(t *testing.T) {
+	if !app.Positive(1) {
+		t.Fatal("1 is positive") // kills the <= mutant
+	}
+	if app.Positive(0) {
+		` + noVerdict + ` // the >= mutant's run reaches no verdict
+	}
+}
+`
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "app/app_test.go"), []byte(test), 0o600))
+			cmd := exec.CommandContext(t.Context(), "go", "tool", "gremlins", "unleash", "--timeout-max", "1s")
+			cmd.Dir = dir
+
+			out, err := cmd.CombinedOutput()
+
+			var exit *exec.ExitError
+			require.ErrorAs(t, err, &exit, string(out))
+			require.Equal(t, 12, exit.ExitCode(), string(out))
+		})
+	}
+}

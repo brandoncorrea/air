@@ -85,7 +85,11 @@ Don't use `export_test.go`. Name a local for its role, not its package:
 ## Mutation Testing
 
 A mutant is tested by its own package's tests alone, since they are its cover. One that
-lives, or that no test runs, survives and fails the run.
+lives, or that no test runs, survives and fails the run, and so does one that `ERRORED` or
+timed out (`TIMED OUT` or `RUN TIMED OUT`): gremlins reached no verdict on it, and no
+verdict is unknown. A test that hangs where it could fail at once must fail fast.
+A timeout that isn't a hang is a finding: find its cause and file a bead with the log; never
+rerun the mutation run to get it green.
 
 - **`make mutate`** mutates the lines your branch changes since its merge base with
   `origin/master` (`BASE=<ref>` names another), and the whole of each package whose

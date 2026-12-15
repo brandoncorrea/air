@@ -3,10 +3,12 @@ package server_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"sync"
 	"testing"
 
@@ -14,6 +16,27 @@ import (
 
 	"bwawan.com/air/internal/server"
 )
+
+// TestMain stops the run at once if Serve ignores cfg.Listen. Inside a synctest bubble
+// such a Serve would bind a real socket, and the test waiting to dial the pipe would hang
+// until the test timeout, since a socket never blocks durably.
+func TestMain(m *testing.M) {
+	listened := false
+	cfg := config()
+	cfg.Address = "127.0.0.1:0"
+	cfg.Listen = func(string) (net.Listener, error) {
+		listened = true
+		return newPipeListener(), nil
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // so a Serve that binds a real socket instead returns at once
+	err := server.Serve(ctx, cfg)
+	if !listened {
+		fmt.Fprintln(os.Stderr, "server.Serve did not open its listener with Config.Listen:", err)
+		os.Exit(1)
+	}
+	os.Exit(m.Run())
+}
 
 // pipeListener is an in-memory network, so a server can run in a synctest bubble, where
 // a socket would keep the fake clock from advancing.

@@ -58,12 +58,13 @@ The reviewer runs the checks itself and does not take the author's word for them
    judgment call.
 8. **The gates themselves.** A change to anything that enforces these rules or decides
    what is deployed: CI workflows, `Makefile`, `.golangci.yml`, `.gremlins.yaml`,
-   `mutation/`, the mutation lock (`cmd/mutationlock/`, `internal/mutationlock/`),
-   `go.mod`, any `.gitattributes`, `ui/`'s Makefile, package files and lint,
-   type-check and test configs, the Dockerfiles and `.dockerignore`s, `ui/nginx.conf`,
-   the acceptance harness, `acceptance/pending`. Each one must be asked for by the bead
-   or justified in the handover. Check that it doesn't loosen a gate for the code
-   beside it.
+   `mutation/`, the mutation lock (`cmd/mutationlock/`, `internal/mutationlock/`), the
+   protected-paths check (`cmd/protectedpaths/`, `internal/protectedpaths/`), the
+   lint-config test (`internal/lintconfig/`), `go.mod`, any `.gitattributes`, `ui/`'s
+   Makefile, package files and lint, type-check and test configs, the Dockerfiles and
+   `.dockerignore`s, `ui/nginx.conf`, the acceptance harness, `acceptance/pending`. Each
+   one must be asked for by the bead or justified in the handover. Check that it
+   doesn't loosen a gate for the code beside it.
 
 Reviewers cite the rule a finding breaks: a bead criterion, a scenario, a Safety Rule,
 or a section of a standard. Do not enforce rules that aren't written down. If a rule

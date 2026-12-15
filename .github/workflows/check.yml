@@ -39,7 +39,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.commit }}
-          # The mutation run and the ui/ check diff from the commit's merge base with master.
+          # The mutation run, and the step that finds what the commit changes, diff from the
+          # commit's merge base with master.
           fetch-depth: 0
           persist-credentials: false
 
@@ -71,23 +72,49 @@ jobs:
       - if: ${{ inputs.mutate-all }}
         run: make mutate-all
 
-      - name: Find whether the commit touches ui/
-        id: ui
+      # An image is built only when its own files change (DECISIONS.md, R4).
+      - name: Find what the commit changes
+        id: changes
         run: |
-          changed=$(git diff --name-only --merge-base origin/master HEAD -- ui)
-          if [ -n "$changed" ]; then echo touched=true >> "$GITHUB_OUTPUT"; fi
+          # Sets the output $1 to true if the commit changes any path after it.
+          flag() {
+            changed=$(git diff --name-only --merge-base origin/master HEAD -- "${@:2}")
+            if [ -n "$changed" ]; then echo "$1=true" >> "$GITHUB_OUTPUT"; fi
+          }
+          flag ui ui
+          # BuildKit reads <Dockerfile>.dockerignore in place of the context's .dockerignore.
+          flag air-image Dockerfile Dockerfile.dockerignore .dockerignore
+          flag ui-image ui/Dockerfile ui/Dockerfile.dockerignore ui/.dockerignore ui/nginx.conf
 
-      - if: steps.ui.outputs.touched == 'true'
+      - name: Build air's image and get 200 from its /health
+        if: steps.changes.outputs.air-image == 'true'
+        run: |
+          docker build --tag air .
+          container=$(docker run --detach --publish 127.0.0.1:8080:8080 air)
+          # Retries until air listens. 000 means it never answered, and curl says why.
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health) || true
+          if [ "$status" != 200 ]; then
+            docker logs "$container"
+            echo "::error::GET /health on air's image gave $status, not 200"
+            exit 1
+          fi
+
+      - if: steps.changes.outputs.ui == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ui/package.json
 
       - name: Install Playwright's browsers, if ui/ tests in them
-        if: steps.ui.outputs.touched == 'true'
+        if: steps.changes.outputs.ui == 'true'
         working-directory: ui
         run: |
           npm ci --no-audit --no-fund
           if [ -x node_modules/.bin/playwright ]; then node_modules/.bin/playwright install --with-deps; fi
 
-      - if: steps.ui.outputs.touched == 'true'
+      - if: steps.changes.outputs.ui == 'true'
         run: make -C ui check
+
+      # Its files lie under ui/, so setup-node has run.
+      - if: steps.changes.outputs.ui-image == 'true'
+        run: make -C ui image-check

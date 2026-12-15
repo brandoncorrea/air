@@ -16,8 +16,21 @@ import (
 // executable, a folder or a submodule at the path begins otherwise.
 const regularFile = "100644 blob "
 
-// gitlinkMode is the mode of a submodule's entry.
-const gitlinkMode = "160000"
+// The modes git diff-tree gives a path: a regular file's, a submodule's, and the one it
+// gives where a commit holds nothing.
+const (
+	regularFileMode = "100644"
+	gitlinkMode     = "160000"
+	missingMode     = "000000"
+)
+
+// changedPath is a path git diff-tree -r -z --raw lists, with the mode and object the
+// merge base and the head give it.
+type changedPath struct {
+	path                 string
+	oldMode, newMode     string
+	oldObject, newObject string
+}
 
 // fsckReportLine is how Git writes what git fsck finds wrong with an object, after a
 // prefix Git may translate: "object <id>: <message id>: <message>".
@@ -42,7 +55,8 @@ func Read(ctx context.Context, base, head string) (Change, error) {
 
 	// -z prints each path raw; without it, git quotes one that isn't plain ASCII.
 	// --ignore-submodules=none: else a .gitmodules in this checkout hides a gitlink it marks ignore = all.
-	changes, err := git(ctx, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--ignore-submodules=none", mergeBase, headCommit)
+	diff, err := git(ctx, "diff-tree", "-r", "-z", "--raw", "--no-abbrev",
+		"--ignore-submodules=none", mergeBase, headCommit)
 	if err != nil {
 		return Change{}, err
 	}
@@ -54,44 +68,93 @@ func Read(ctx context.Context, base, head string) (Change, error) {
 	if err != nil {
 		return Change{}, err
 	}
-	settings, err := lsTree(ctx, headCommit, "--", sharedSettings)
-	if err != nil {
-		return Change{}, err
-	}
 	reports, err := fsckReportsOfWhatHeadAdds(ctx, mergeBase, headCommit)
 	if err != nil {
 		return Change{}, err
 	}
-	paths, gitlinks := pathsOf(changes)
+	changed := changedPathsOf(diff)
+	skillFiles, err := skillFilesOf(ctx, changed)
+	if err != nil {
+		return Change{}, err
+	}
 	return Change{
-		SettingsReplaced: firstEntryIsNotARegularFile(settings),
-		Paths:            paths,
-		Gitlinks:         gitlinks,
-		Pending:          Versions{Before: before, After: after},
-		FsckReports:      reports,
+		Paths:           pathsWhere(changed, func(changedPath) bool { return true }),
+		Gitlinks:        pathsWhere(changed, isGitlink),
+		NotRegularFiles: pathsWhere(changed, isNotARegularFile),
+		Pending:         Versions{Before: before, After: after},
+		SkillFiles:      skillFiles,
+		FsckReports:     reports,
 	}, nil
 }
 
-// pathsOf splits git diff-tree -r -z --raw into the paths it lists and those it lists
-// as a gitlink now: each ":<old mode> <new mode> <old id> <new id> <status>" is followed
-// by its path.
-func pathsOf(raw string) (paths, gitlinks []string) {
+// changedPathsOf reads git diff-tree -r -z --raw, which follows each
+// ":<old mode> <new mode> <old id> <new id> <status>" by its path. A head that git fsck
+// passes holds each path once, and one it rejects is refused (air-tq7.19 D1).
+func changedPathsOf(raw string) []changedPath {
 	fields := strings.FieldsFunc(raw, func(r rune) bool { return r == 0 })
+	var changed []changedPath
 	for pair := range slices.Chunk(fields, 2) {
-		meta, path := pair[0], pair[1]
-		paths = append(paths, path)
-		if strings.Fields(meta)[1] == gitlinkMode {
-			gitlinks = append(gitlinks, path)
-		}
+		meta := strings.Fields(strings.TrimPrefix(pair[0], ":"))
+		changed = append(changed, changedPath{
+			path:    pair[1],
+			oldMode: meta[0], newMode: meta[1],
+			oldObject: meta[2], newObject: meta[3],
+		})
 	}
-	return paths, gitlinks
+	return changed
 }
 
-// firstEntryIsNotARegularFile reports whether git ls-tree -z lists an entry at one path,
-// the first of which isn't a regular file. git fsck rejects a tree holding a second
-// (air-tq7.19 D1).
-func firstEntryIsNotARegularFile(listing string) bool {
-	return listing != "" && !strings.HasPrefix(listing, regularFile)
+// skillFilesOf reads each changed skill's or command's file where the branch left master and
+// at its head. It reads each by its object's id, so the text is that of exactly the path Git
+// records.
+func skillFilesOf(ctx context.Context, changed []changedPath) (map[string]Versions, error) {
+	files := map[string]Versions{}
+	for _, c := range changed {
+		if !isSkillFile(fold(c.path)) {
+			continue
+		}
+		before, err := regularFileText(ctx, c.oldMode, c.oldObject)
+		if err != nil {
+			return nil, err
+		}
+		after, err := regularFileText(ctx, c.newMode, c.newObject)
+		if err != nil {
+			return nil, err
+		}
+		files[c.path] = Versions{Before: before, After: after}
+	}
+	return files, nil
+}
+
+// regularFileText reads an object's text if its mode is a regular file's.
+func regularFileText(ctx context.Context, mode, object string) (Version, error) {
+	if mode != regularFileMode {
+		return Version{}, nil
+	}
+	// cat-file prints the blob as stored: no filter or textconv runs on it.
+	text, err := git(ctx, "cat-file", "blob", object)
+	if err != nil {
+		return Version{}, err
+	}
+	return Version{Text: text, IsRegularFile: true}, nil
+}
+
+func pathsWhere(changed []changedPath, keep func(changedPath) bool) []string {
+	var paths []string
+	for _, c := range changed {
+		if keep(c) {
+			paths = append(paths, c.path)
+		}
+	}
+	return paths
+}
+
+func isGitlink(c changedPath) bool {
+	return c.newMode == gitlinkMode
+}
+
+func isNotARegularFile(c changedPath) bool {
+	return c.newMode != regularFileMode && c.newMode != missingMode
 }
 
 // commitOf resolves a revision to its commit's id once, so every later read sees the same

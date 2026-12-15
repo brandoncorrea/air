@@ -10,15 +10,15 @@ import (
 	"bwawan.com/air/internal/protectedpaths"
 )
 
-// settingsChanges are each way a branch can change .claude/settings.json.
-func settingsChanges() []struct {
+// changesTo are each way a branch can change the JSON file at path.
+func changesTo(path string) []struct {
 	name   string
 	before tree
 	after  tree
 } {
 	without := tree{"README.md": file("1")}
-	with := tree{"README.md": file("1"), ".claude/settings.json": file("{}")}
-	edited := tree{"README.md": file("1"), ".claude/settings.json": file(`{"env":{}}`)}
+	with := tree{"README.md": file("1"), path: file("{}")}
+	edited := tree{"README.md": file("1"), path: file(`{"env":{}}`)}
 	return []struct {
 		name   string
 		before tree
@@ -31,7 +31,7 @@ func settingsChanges() []struct {
 }
 
 func TestRefusesAChangeToTheSharedSettingsWithoutItsLabel(t *testing.T) {
-	for _, c := range settingsChanges() {
+	for _, c := range changesTo(".claude/settings.json") {
 		t.Run(c.name, func(t *testing.T) {
 			r := newRepo(t)
 			base := r.commit(c.before)
@@ -49,7 +49,7 @@ func TestRefusesAChangeToTheSharedSettingsWithoutItsLabel(t *testing.T) {
 }
 
 func TestLetsABeadWithTheSettingsChangeLabelChangeTheSharedSettings(t *testing.T) {
-	for _, c := range settingsChanges() {
+	for _, c := range changesTo(".claude/settings.json") {
 		t.Run(c.name, func(t *testing.T) {
 			r := newRepo(t)
 			base := r.commit(c.before)
@@ -135,11 +135,6 @@ func TestRefusesClaudeCodeConfigurationBelowTheRootWhateverTheLabels(t *testing.
 	}
 }
 
-// Whether the root's .mcp.json needs a guard is the owner's to rule (air-tq7.31).
-func TestLeavesTheRootsMCPServers(t *testing.T) {
-	require.Empty(t, judgePath(".mcp.json").Refusals)
-}
-
 // The personal settings outrank the shared ones, so a branch carrying them would change
 // how every session runs without the owner's approval.
 func TestRefusesThePersonalSettingsWhateverTheLabels(t *testing.T) {
@@ -164,7 +159,12 @@ func TestRefusesThePersonalSettingsWhateverTheLabels(t *testing.T) {
 
 // Air has no submodules, and a commit a gitlink names can hold any protected path.
 func TestRefusesAGitlinkWhateverTheLabels(t *testing.T) {
-	for _, path := range []string{"tools", "ui/vendored", "docs/Brieﬆs"} {
+	paths := []string{
+		"tools", "ui/vendored", "docs/Brieﬆs",
+		".mcp.json", ".claude/agents", ".claude/commands",
+		".claude/skills/review", ".claude/skills/review/SKILL.md",
+	}
+	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {
 			r := newRepo(t)
 			inner := r.commit(tree{".claude/settings.json": file("{}")})

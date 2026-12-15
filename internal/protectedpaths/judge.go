@@ -15,12 +15,14 @@ type Change struct {
 	Paths []string
 	// Gitlinks are the paths where the branch adds or changes a submodule's entry.
 	Gitlinks []string
+	// NotRegularFiles are the paths where the branch adds or changes something other than a
+	// regular file, a 100644 blob: a symlink, an executable or a submodule.
+	NotRegularFiles []string
 	// Pending is acceptance/pending where the branch left master and at its head.
 	Pending Versions
-	// SettingsReplaced reports that the first entry the head holds at exactly
-	// .claude/settings.json isn't a regular file: a symlink, say. Only FsckReports
-	// refuses a second entry there.
-	SettingsReplaced bool
+	// SkillFiles are each skill's or command's file the branch changes, where it left master
+	// and at its head.
+	SkillFiles map[string]Versions
 	// FsckReports are what git fsck reports of the objects the branch adds, if it rejects
 	// one: a tree holding a path twice, or its entries out of Git's order, say. Git looking
 	// up a path in such a tree can find another entry than a merge lands, or none.
@@ -59,7 +61,8 @@ const (
 	personalSettings = ".claude/settings.local.json"
 )
 
-// settingsChange labels a bead whose change to sharedSettings the owner approved (R14).
+// settingsChange labels a bead whose change to sharedSettings, or to the configuration
+// R20 names, the owner approved (R14).
 const settingsChange = "settings-change"
 
 // processDocs are the files and folders of ProcessDoc: the orchestrator's process docs
@@ -177,17 +180,23 @@ func reasonToRefuseOtherwise(path, folded string, change Change, labels []string
 	case isAt(folded, acceptanceFolder):
 		return reasonToRefuseUnderAcceptance(path, change, labels)
 	}
-	return "", false
+	return reasonToRefuseConfiguration(path, change, labels)
 }
 
 func reasonToRefuseSharedSettings(path string, change Change, labels []string) (Reason, bool) {
-	switch {
-	case path != sharedSettings || change.SettingsReplaced:
+	if path != sharedSettings || slices.Contains(change.NotRegularFiles, path) {
 		return NotTheSharedSettings, true
-	case !slices.Contains(labels, settingsChange):
-		return SharedSettings, true
 	}
-	return "", false
+	return withoutApproval(labels, SharedSettings)
+}
+
+// withoutApproval refuses a change for the reason unless its bead is labelled
+// settings-change, which the orchestrator adds once the owner approves the change (R14).
+func withoutApproval(labels []string, reason Reason) (Reason, bool) {
+	if slices.Contains(labels, settingsChange) {
+		return "", false
+	}
+	return reason, true
 }
 
 func reasonToRefuseUnderAcceptance(path string, change Change, labels []string) (Reason, bool) {

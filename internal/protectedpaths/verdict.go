@@ -30,6 +30,21 @@ const (
 	SharedSettings       Reason = "the shared settings, which need the settings-change label"
 	NotTheSharedSettings Reason = "another name for .claude/settings.json, or not one plain file in its place"
 	PersonalSettings     Reason = "the personal settings, which no branch carries"
+	// R20: the owner approves these as R14's settings.
+	MCPServers       Reason = "the root's MCP servers, which need the settings-change label"
+	NotTheMCPServers Reason = "another name for .mcp.json, or not one plain file in its place, " +
+		"which no label lets through"
+	AgentDefinition      Reason = "under .claude/agents/, which needs the settings-change label"
+	NotAnAgentDefinition Reason = "in the place of .claude/agents/, " +
+		"or not one plain file under it, which no label lets through"
+	SkillHooks Reason = "a skill's or command's file that has or had hooks, " +
+		"which needs the settings-change label"
+	UnreadableSkill Reason = "a skill's or command's file whose hooks the check can't read, " +
+		"which needs the settings-change label"
+	SkillUnderAnotherSpelling Reason = "a skill's or command's file spelled so this Mac " +
+		"can take it for another, which needs the settings-change label"
+	NotASkill Reason = "in the place of a skill's folder, its SKILL.md or .claude/commands/, " +
+		"or not one plain file there, which no label lets through"
 	// air-tq7.18 O1: a session started in that folder runs it, and no R14 approval covers it.
 	ConfigurationBelowTheRoot Reason = "Claude Code configuration below the root, which no branch carries"
 	// Air has no submodules, and the commit a gitlink names can hold any protected path.

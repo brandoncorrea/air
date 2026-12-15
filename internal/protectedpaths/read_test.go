@@ -44,6 +44,26 @@ func TestReadsOnlyWhatTheBranchChangedSinceItLeftBase(t *testing.T) {
 	require.Equal(t, []string{"added.go"}, change.Paths)
 }
 
+// The owner approves a file's text: a symlink's target can change unseen, and an
+// executable or a submodule holds more than text.
+func TestReadsEachPathTheHeadHoldsAsOtherThanAPlainFile(t *testing.T) {
+	r := newRepo(t)
+	inner := r.commit(tree{"README.md": file("1")})
+	base := r.commit(tree{"deleted.md": file("1"), "edited.md": file("1"), "linked.md": file("1")})
+	head := r.commit(tree{
+		"edited.md":  file("2"),
+		"linked.md":  symlink("edited.md"),
+		"run.sh":     entry{mode: "100755", text: "1"},
+		"submodule":  gitlink(inner),
+		"written.md": file("1"),
+	}, base)
+
+	change, err := protectedpaths.Read(t.Context(), base, head)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"linked.md", "run.sh", "submodule"}, change.NotRegularFiles)
+}
+
 func TestReadsThePendingListWhereTheBranchLeftBaseAndAtItsHead(t *testing.T) {
 	r := newRepo(t)
 	start := r.commit(tree{"acceptance/pending": file("COVERAGE-1\nCOVERAGE-2\n")})
@@ -58,22 +78,18 @@ func TestReadsThePendingListWhereTheBranchLeftBaseAndAtItsHead(t *testing.T) {
 		change.Pending)
 }
 
-// Git reads a path as relative to the folder it runs in, where the settings and the
-// pending list would seem to be gone.
+// Git reads a path as relative to the folder it runs in, where the pending list would seem
+// to be gone.
 func TestReadsEachPathFromTheRootWhateverFolderItRunsIn(t *testing.T) {
 	r := newRepo(t)
 	base := r.commit(tree{"acceptance/pending": file("COVERAGE-1\nCOVERAGE-2\n")})
-	head := r.commit(tree{
-		"acceptance/pending":    file("COVERAGE-2\n"),
-		".claude/settings.json": symlink("../shared.json"),
-	}, base)
+	head := r.commit(tree{"acceptance/pending": file("COVERAGE-2\n")}, base)
 	require.NoError(t, os.Mkdir("docs", 0o750))
 	t.Chdir("docs")
 
 	change, err := protectedpaths.Read(t.Context(), base, head)
 
 	require.NoError(t, err)
-	require.True(t, change.SettingsReplaced)
 	require.Equal(t,
 		protectedpaths.Versions{Before: listed("COVERAGE-1\nCOVERAGE-2\n"), After: listed("COVERAGE-2\n")},
 		change.Pending)
@@ -114,7 +130,7 @@ func TestFailsOnARevisionThatNamesNoCommit(t *testing.T) {
 }
 
 // A tree can hold a path twice, though no index can, and Git looking up the path finds the
-// first entry, while a merge lands the last.
+// first entry, while a merge lands the last. git diff-tree lists the last.
 func TestRefusesATreeHoldingAPathTwiceWhateverTheLabels(t *testing.T) {
 	r := newRepo(t)
 	base := r.commit(tree{".claude/settings.json": file("{}")})
@@ -128,15 +144,19 @@ func TestRefusesATreeHoldingAPathTwiceWhateverTheLabels(t *testing.T) {
 	require.NoError(t, err)
 	verdict := protectedpaths.Judge(change, []string{"acceptance-change", "settings-change"})
 	require.Equal(t,
-		[]protectedpaths.Refusal{{
-			Path:   r.git("", "rev-parse", head+":.claude"),
-			Reason: protectedpaths.ReportedByFsck("duplicateEntries"),
-		}},
+		[]protectedpaths.Refusal{
+			{
+				Path:   r.git("", "rev-parse", head+":.claude"),
+				Reason: protectedpaths.ReportedByFsck("duplicateEntries"),
+			},
+			{Path: ".claude/settings.json", Reason: protectedpaths.NotTheSharedSettings},
+		},
 		verdict.Refusals)
 }
 
-// Git looking up a path stops early in a tree out of its order, so the check would find no
-// settings, while a merge lands the symlink.
+// Git looking up a path stops early in a tree out of its order, so it would find no
+// settings, while a merge lands the symlink. git diff-tree, walking the trees in Git's
+// order, lists the settings as deleted and then as a symlink added.
 func TestRefusesATreeOutOfGitsOrderWhateverTheLabels(t *testing.T) {
 	r := newRepo(t)
 	base := r.commit(tree{"README.md": file("1"), ".claude/settings.json": file("{}")})
@@ -149,7 +169,11 @@ func TestRefusesATreeOutOfGitsOrderWhateverTheLabels(t *testing.T) {
 	require.NoError(t, err)
 	verdict := protectedpaths.Judge(change, []string{"acceptance-change", "settings-change"})
 	require.Equal(t,
-		[]protectedpaths.Refusal{{Path: root, Reason: protectedpaths.ReportedByFsck("treeNotSorted")}},
+		[]protectedpaths.Refusal{
+			{Path: root, Reason: protectedpaths.ReportedByFsck("treeNotSorted")},
+			{Path: ".claude/settings.json", Reason: protectedpaths.NotTheSharedSettings},
+			{Path: ".claude/settings.json", Reason: protectedpaths.NotTheSharedSettings},
+		},
 		verdict.Refusals)
 }
 

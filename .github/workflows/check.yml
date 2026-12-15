@@ -87,8 +87,12 @@ jobs:
           flag ui ui package.json package-lock.json npm-shrinkwrap.json .npmrc .gitignore \
             .gitattributes '.oxlintrc*' 'oxlint.config*' 'tsconfig*' 'jsconfig*'
           # BuildKit reads <Dockerfile>.dockerignore in place of the context's .dockerignore.
-          flag air-image Dockerfile Dockerfile.dockerignore .dockerignore
-          flag ui-image ui/Dockerfile ui/Dockerfile.dockerignore ui/.dockerignore ui/nginx.conf
+          # Each image also builds when a file that pins its toolchain or dependencies changes:
+          # go.mod's go line past the image's Go, ui/package.json's engines past its Node
+          # (decisions/air-tq7.27.md, D1).
+          flag air-image Dockerfile Dockerfile.dockerignore .dockerignore go.mod go.sum
+          flag ui-image ui/Dockerfile ui/Dockerfile.dockerignore ui/.dockerignore ui/nginx.conf \
+            ui/package.json ui/package-lock.json ui/.npmrc
 
       - name: Build air's image and get 200 from its /health
         if: steps.changes.outputs.air-image == 'true'

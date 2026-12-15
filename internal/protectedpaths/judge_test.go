@@ -319,6 +319,8 @@ func TestListsAChangeToAGateWithoutRefusingIt(t *testing.T) {
 		{"the UI's image", "ui/Dockerfile"},
 		{"what the UI's image is built from", "ui/.dockerignore"},
 		{"the headers the UI's image sends", "ui/nginx.conf"},
+		{"what the UI's mutation run checks", "ui/mutation/targets.ts"},
+		{"the UI's mutation config, in another letter case", "ui/Mutation/stryker.config.json"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

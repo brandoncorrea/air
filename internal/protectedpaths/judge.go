@@ -107,6 +107,8 @@ func gates() []string {
 		"ui/GNUmakefile", "ui/Makefile", "ui/package.json", "ui/package-lock.json",
 		"ui/npm-shrinkwrap.json", "ui/.npmrc", "ui/vite.config", "ui/vitest.config",
 		"ui/.eslintignore",
+		// make -C ui mutate: what Stryker mutates and how.
+		"ui/mutation/",
 		// npm in ui/ works in a folder above whose package.json makes ui/ a workspace, with
 		// that folder's lock and config.
 		"package.json", "package-lock.json", "npm-shrinkwrap.json", ".npmrc",

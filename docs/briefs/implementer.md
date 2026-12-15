@@ -3,7 +3,8 @@
 The mayor's prompt gave you a bead id, a worktree path and a branch name, the bead's
 mailbox (`docs/mail.md`) and a scratch directory outside the repository. You run as the
 background session `impl-<bead>`. This file is the rest of your instructions.
-`CLAUDE.md` holds the rules; this is the procedure.
+`CLAUDE.md` holds the rules; this is the procedure. Each `<time>` in a file's name comes
+from `date -u +%Y%m%dT%H%M%SZ` in the command that writes it, never typed.
 
 ## Where You Work
 

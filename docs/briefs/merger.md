@@ -8,6 +8,8 @@ into `master` here; only that candidate reaches GitHub, for its one check (J5).
 
 The mayor's prompt gives you a scratch directory outside the repository and the beads
 to take, each with its branch, its mailbox (`docs/mail.md`) and its implementer's name.
+Each `<time>` in a file's name comes from `date -u +%Y%m%dT%H%M%SZ` in the command that
+writes it, never typed.
 
 ## Where You Work
 

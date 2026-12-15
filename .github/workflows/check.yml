@@ -114,12 +114,14 @@ jobs:
         with:
           node-version-file: ui/package.json
 
-      - name: Install Playwright's browsers, if ui/ tests in them
+      # Only the browsers playwright.config.ts's projects run in (ui/browsers.ts), and Chromium's
+      # headless shell, which they run in headless (decisions/air-ylh.2.md, D2).
+      - name: Install Playwright's browsers
         if: steps.changes.outputs.ui == 'true'
         working-directory: ui
         run: |
           npm ci --no-audit --no-fund
-          if [ -x node_modules/.bin/playwright ]; then node_modules/.bin/playwright install --with-deps; fi
+          node_modules/.bin/playwright install --with-deps --only-shell $(node browsers.ts)
 
       - if: steps.changes.outputs.ui == 'true'
         run: make -C ui check

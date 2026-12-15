@@ -105,8 +105,8 @@ next on the `master` the last one made.
    the UI's, through `make -C ui image-check`, when it changes `ui/Dockerfile`,
    `ui/Dockerfile.dockerignore`, `ui/.dockerignore`, `ui/nginx.conf`,
    `ui/package.json`, `ui/package-lock.json` or `ui/.npmrc`. It runs `make -C ui check`
-   also when a root file that check reads changes, like `package.json` or `.gitignore`. Note its URL,
-   its result and its time.
+   also when a root file that check reads changes, like `package.json` or `.gitignore`.
+   Note its URL, its result and its time.
 5. **Land it, if the run passed or none was needed.**
    - `git fetch origin`, and compare `origin/master` with the commit you started from:
      - Unchanged: `git push origin HEAD:master`.

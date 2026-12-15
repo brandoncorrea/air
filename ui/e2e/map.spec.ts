@@ -5,6 +5,7 @@ import {
   pixelsAtCenter,
   pixelsAtCorner,
   pixelsInside,
+  pixelsOf,
   test,
   type App,
 } from './app.ts'
@@ -27,12 +28,12 @@ const baseMapFiles = ['land', 'lakes', 'states']
 for (const outlines of baseMapFiles) {
   test(`the base map draws the ${outlines} in its own file`, async ({ app }) => {
     await app.open(airspaceAnswer())
-    const withEveryOutline = await app.map.screenshot()
+    const withEveryOutline = await pixelsOf(app.map)
 
     await app.emptyBaseMapFile(outlines)
     await app.open(airspaceAnswer())
 
-    expect(await app.map.screenshot()).not.toEqual(withEveryOutline)
+    expect(await pixelsOf(app.map)).not.toEqual(withEveryOutline)
   })
 }
 

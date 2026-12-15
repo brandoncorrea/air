@@ -11,7 +11,7 @@ check:
 	npm run --silent test -- --reporter=agent
 	npm audit
 	npm run --silent build -- --logLevel warn
-	npm run --silent e2e -- --reporter=dot
+	npm run --silent e2e
 
 # Mutates the lines of src that your branch changes since its merge base with $(BASE), and the
 # whole of each source file whose test changed. A survivor fails it (docs/standards/testing.md).

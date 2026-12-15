@@ -116,26 +116,41 @@ export class App {
 export async function pixelsAtCenter(element: Locator): Promise<Buffer> {
   const { x, y, width, height } = await boxOf(element)
 
-  return pixelsAround(element.page(), x + width / 2, y + height / 2)
+  return pixelsAround('pixels at the center', element.page(), x + width / 2, y + height / 2)
 }
 
 export async function pixelsAtCorner(element: Locator): Promise<Buffer> {
   const { x, y } = await boxOf(element)
 
-  return pixelsAround(element.page(), x + 8, y + 8)
+  return pixelsAround('pixels at the corner', element.page(), x + 8, y + 8)
 }
 
 // Its pixels but for its edge, where a device pixel can blend it with what lies over it.
 export async function pixelsInside(element: Locator): Promise<Buffer> {
   const { x, y, width, height } = await boxOf(element)
 
-  return element.page().screenshot({
-    clip: { x: x + 1, y: y + 1, width: width - 2, height: height - 2 },
-  })
+  return attached(
+    'pixels inside',
+    element.page().screenshot({ clip: { x: x + 1, y: y + 1, width: width - 2, height: height - 2 } }),
+  )
 }
 
-function pixelsAround(page: Page, x: number, y: number): Promise<Buffer> {
-  return page.screenshot({ clip: { x: x - 4, y: y - 4, width: 8, height: 8 } })
+function pixelsAround(name: string, page: Page, x: number, y: number): Promise<Buffer> {
+  return attached(name, page.screenshot({ clip: { x: x - 4, y: y - 4, width: 8, height: 8 } }))
+}
+
+// The whole of it, as a picture.
+export async function pixelsOf(element: Locator): Promise<Buffer> {
+  return attached('pixels of the element', element.screenshot())
+}
+
+// Attached so that a failed test keeps what its pixel checks compared: a failed toEqual
+// prints only compressed bytes, and failure-report.ts prints what a test attached.
+async function attached(name: string, taking: Promise<Buffer>): Promise<Buffer> {
+  const picture = await taking
+  await base.info().attach(name, { body: picture, contentType: 'image/png' })
+
+  return picture
 }
 
 // Whether the cover lies over the whole area, its corners included, so none of it shows.

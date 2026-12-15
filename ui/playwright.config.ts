@@ -11,6 +11,9 @@ export default defineConfig({
   testDir: 'e2e',
   globalSetup: './e2e/serve.ts',
   forbidOnly: true,
+  // On GitHub, what a failed test needs goes into the run's log, which is all the merge check
+  // keeps (decisions/air-9ru.md, D1).
+  reporter: process.env.CI ? [['dot'], ['./failure-report.ts']] : 'dot',
   fullyParallel: true,
   use: { baseURL: process.env.UI_URL },
   projects: [

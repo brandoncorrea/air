@@ -19,6 +19,8 @@
     "browsers.ts",
     "build.test.ts",
     "csp.ts",
+    "failure-report.test.ts",
+    "failure-report.ts",
     "src/failOnConsoleError.ts",
     "src/failOnConsoleError.test.ts",
     "image.test.ts",

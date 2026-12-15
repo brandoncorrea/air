@@ -232,9 +232,10 @@ func readScripts(t *testing.T) {
 	}
 }
 
-// read returns a file from the fakes' state, or nothing if it isn't there yet.
-func (f *fakes) read(t *testing.T, name string) string {
-	t.Helper()
+// read returns a file from the fakes' state, or nothing if it isn't there yet. It takes a
+// require.TestingT so a wait can call it with its *assert.CollectT: require off the test
+// goroutine fails nothing.
+func (f *fakes) read(t require.TestingT, name string) string {
 	data, err := os.ReadFile(filepath.Join(f.state, name))
 	if os.IsNotExist(err) {
 		return ""

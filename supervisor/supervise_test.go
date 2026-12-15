@@ -94,15 +94,13 @@ func (s *supervisor) stop(t *testing.T) {
 	}
 }
 
-func (s *supervisor) log(t *testing.T) string {
-	t.Helper()
+func (s *supervisor) log(t require.TestingT) string {
 	return s.read(t, "supervisor.log")
 }
 
 // remoteControlRuns are the lines the Remote Control stand-in logged, its directory and
 // pid, one for each time it started.
-func (s *supervisor) remoteControlRuns(t *testing.T) []string {
-	t.Helper()
+func (s *supervisor) remoteControlRuns(t require.TestingT) []string {
 	return slices.Collect(strings.Lines(s.read(t, "remote-control.runs")))
 }
 
@@ -110,16 +108,18 @@ func TestSuperviseHoldsTheMacAwakeOnACPowerWhileItRuns(t *testing.T) {
 	t.Parallel()
 	s := startSupervisor(t, "remote-control 60")
 
-	require.Eventually(t, func() bool { return s.read(t, "caffeinate.calls") != "" }, soon, tick)
-	require.Equal(t, fmt.Sprintf("-s -w %d\n", s.cmd.Process.Pid), s.read(t, "caffeinate.calls"))
+	want := fmt.Sprintf("-s -w %d\n", s.cmd.Process.Pid)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.Equal(c, want, s.read(c, "caffeinate.calls"))
+	}, soon, tick)
 }
 
 func TestSuperviseChecksTheMayorEveryTwoMinutes(t *testing.T) {
 	t.Parallel()
 	s := startSupervisor(t, "remote-control 60")
 
-	require.Eventually(t, func() bool {
-		return strings.Count(s.read(t, "sleep.calls"), "\n") >= 2
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.GreaterOrEqual(c, strings.Count(s.read(c, "sleep.calls"), "\n"), 2)
 	}, soon, tick)
 	for pause := range strings.Lines(s.read(t, "sleep.calls")) {
 		require.Equal(t, "120\n", pause)
@@ -145,7 +145,9 @@ func TestSuperviseRestartsRemoteControlInTheCheckoutAfterItExits(t *testing.T) {
 func TestSuperviseLeavesNothingRunningOnceStopped(t *testing.T) {
 	t.Parallel()
 	s := startSupervisor(t, "remote-control 60")
-	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) == 1 }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.Len(c, s.remoteControlRuns(c), 1)
+	}, soon, tick)
 
 	s.stop(t)
 
@@ -159,8 +161,8 @@ func TestSuperviseKeepsCheckingTheMayorAfterACheckFails(t *testing.T) {
 	s := startSupervisor(t, "remote-control 60")
 	s.touch(t, "agents-fails")
 
-	require.Eventually(t, func() bool {
-		return strings.Count(s.log(t), "could not list the sessions") >= 2
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.GreaterOrEqual(c, strings.Count(s.log(c), "could not list the sessions"), 2)
 	}, soon, tick)
 }
 
@@ -180,7 +182,9 @@ func TestSupervisePausesBeforeRestartingRemoteControl(t *testing.T) {
 	t.Parallel()
 	s := startSupervisor(t, "remote-control")
 
-	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 5 }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.GreaterOrEqual(c, len(s.remoteControlRuns(c)), 5)
+	}, soon, tick)
 	runs := len(s.remoteControlRuns(t))
 	// Read after the runs: a pause is logged before the restart it precedes. The mayor's
 	// checks pause too, so there may be more.
@@ -196,7 +200,9 @@ func TestSuperviseDoesNotLogARestartWhileATerminalRemoteControlServesTheCheckout
 	t.Parallel()
 	s := startSupervisor(t, "remote-control 60", terminalServes)
 
-	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 3 }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.GreaterOrEqual(c, len(s.remoteControlRuns(c)), 3)
+	}, soon, tick)
 	assert.Equal(t, 1, strings.Count(s.log(t), "started remote control"))
 	assert.NotContains(t, s.log(t), "it exited")
 	assert.Equal(t, 1, strings.Count(s.log(t), "a terminal remote control serves the checkout; trying again every 120s"))
@@ -207,35 +213,48 @@ func TestSuperviseDoesNotLogARestartWhileATerminalRemoteControlServesTheCheckout
 func TestSuperviseStartsRemoteControlOnceNoTerminalOneServesTheCheckout(t *testing.T) {
 	t.Parallel()
 	s := startSupervisor(t, "remote-control 60", terminalServes)
-	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 2 }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.GreaterOrEqual(c, len(s.remoteControlRuns(c)), 2)
+	}, soon, tick)
 
 	require.NoError(t, os.Remove(filepath.Join(s.state, "remote-control-served")))
 
-	require.Eventually(t, func() bool {
-		return strings.Contains(s.log(t), "): no terminal remote control serves the folder now")
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.Contains(c, s.log(c), "): no terminal remote control serves the folder now")
 	}, soon, tick)
 	runs := len(s.remoteControlRuns(t))
 	// It runs for a minute: no run follows the one that started.
-	require.Never(t, func() bool { return len(s.remoteControlRuns(t)) > runs+1 }, 300*time.Millisecond, tick)
+	// On the test's goroutine, as require.Never's condition runs elsewhere.
+	for end := time.Now().Add(300 * time.Millisecond); time.Now().Before(end); time.Sleep(tick) {
+		require.LessOrEqual(t, len(s.remoteControlRuns(t)), runs+1)
+	}
 }
 
 func TestSuperviseLogsTheStatusRemoteControlExitsWith(t *testing.T) {
 	t.Parallel()
 	s := startSupervisor(t, "false")
 
-	require.Eventually(t, func() bool { return strings.Contains(s.log(t), "it exited with status 1") }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.Contains(c, s.log(c), "it exited with status 1")
+	}, soon, tick)
 }
 
 func TestSuperviseStopsWaitingToSeeIfRemoteControlIsRefusedOnceItIsNot(t *testing.T) {
 	t.Parallel()
 	s := startSupervisor(t, "remote-control", terminalServes)
-	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 2 }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.GreaterOrEqual(c, len(s.remoteControlRuns(c)), 2)
+	}, soon, tick)
 	require.NoError(t, os.Remove(filepath.Join(s.state, "remote-control-served")))
-	require.Eventually(t, func() bool { return strings.Contains(s.log(t), "it exited with status 0") }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.Contains(c, s.log(c), "it exited with status 0")
+	}, soon, tick)
 
 	waits := strings.Count(s.read(t, "sleep.calls"), "60\n")
 	runs := len(s.remoteControlRuns(t))
-	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= runs+3 }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.GreaterOrEqual(c, len(s.remoteControlRuns(c)), runs+3)
+	}, soon, tick)
 
 	// One wait may have begun before the run that showed it was no longer refused.
 	require.LessOrEqual(t, strings.Count(s.read(t, "sleep.calls"), "60\n"), waits+1)
@@ -244,10 +263,14 @@ func TestSuperviseStopsWaitingToSeeIfRemoteControlIsRefusedOnceItIsNot(t *testin
 func TestSuperviseDoesNotLogAStartForARunThatFailsAfterARefusal(t *testing.T) {
 	t.Parallel()
 	s := startSupervisor(t, "remote-control", terminalServes)
-	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 2 }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.GreaterOrEqual(c, len(s.remoteControlRuns(c)), 2)
+	}, soon, tick)
 	s.touch(t, "remote-control-fails")
 	require.NoError(t, os.Remove(filepath.Join(s.state, "remote-control-served")))
 
-	require.Eventually(t, func() bool { return strings.Contains(s.log(t), "it exited with status 1") }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.Contains(c, s.log(c), "it exited with status 1")
+	}, soon, tick)
 	require.NotContains(t, s.log(t), "no terminal remote control serves the folder now")
 }

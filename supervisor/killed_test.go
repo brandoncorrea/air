@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -105,7 +106,9 @@ func TestKillingTheTestBinaryLeavesNothingItsSupervisorStartedRunning(t *testing
 func hangWithASupervisor(t *testing.T) {
 	t.Helper()
 	s := startSupervisor(t, "remote-control 60")
-	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) == 1 }, soon, tick)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		require.Len(c, s.remoteControlRuns(c), 1)
+	}, soon, tick)
 	fmt.Println("supervisor", s.cmd.Process.Pid)
 	_, err := io.Copy(io.Discard, os.Stdin)
 	require.NoError(t, err)

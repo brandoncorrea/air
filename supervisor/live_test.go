@@ -74,7 +74,8 @@ func TestLiveSupervisorStartsItsMayorWithTheRetryWatchdogResumesItKilledBetweenT
 		return exec.CommandContext(t.Context(), "pgrep", "-g", strconv.Itoa(group)).Run() != nil
 	}, time.Minute, time.Second, "a process the supervisor started was still running")
 	for _, mayor := range s.sessions {
-		_, running := liveSession(t, mayor.SessionID)
+		_, running, err := liveSession(t.Context(), mayor.SessionID)
+		require.NoError(t, err)
 		require.False(t, running, "mayor session %s was still running", mayor.SessionID)
 	}
 }
@@ -134,17 +135,14 @@ func (s *liveSupervisor) supervisorPID(t *testing.T) int {
 func (s *liveSupervisor) waitForMayor(t *testing.T, notPID *int) session {
 	t.Helper()
 	var mayor session
-	require.Eventually(t, func() bool {
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		record, err := os.ReadFile(filepath.Join(s.logs, "mayor"))
-		if err != nil {
-			return false
-		}
-		running, ok := liveSession(t, strings.Fields(string(record))[0])
-		if !ok || (notPID != nil && *running.PID == *notPID) {
-			return false
-		}
+		require.NoError(c, err)
+		running, ok, err := liveSession(t.Context(), strings.Fields(string(record))[0])
+		require.NoError(c, err)
+		require.True(c, ok)
+		require.False(c, notPID != nil && *running.PID == *notPID)
 		mayor = running
-		return true
 	}, liveWait, 5*time.Second, "no mayor was running")
 	require.Equal(t, liveMayor, mayor.Name)
 	if !slices.ContainsFunc(s.sessions, func(known session) bool { return known.ID == mayor.ID }) {
@@ -222,16 +220,17 @@ func listSessions(ctx context.Context, flags ...string) ([]session, error) {
 }
 
 // liveSession finds a session claude lists with a process.
-func liveSession(t *testing.T, sessionID string) (session, bool) {
-	t.Helper()
-	sessions, err := listSessions(t.Context())
-	require.NoError(t, err)
+func liveSession(ctx context.Context, sessionID string) (session, bool, error) {
+	sessions, err := listSessions(ctx)
+	if err != nil {
+		return session{}, false, err
+	}
 	for _, listed := range sessions {
 		if listed.SessionID == sessionID && listed.PID != nil {
-			return listed, true
+			return listed, true, nil
 		}
 	}
-	return session{}, false
+	return session{}, false, nil
 }
 
 // cleanUp unloads the agent and removes what the test made, then stops and removes

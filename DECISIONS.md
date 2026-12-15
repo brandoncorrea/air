@@ -183,6 +183,16 @@ Consequence: an agent may start Docker Desktop to build and run air's image with
 asking, on R17's terms: one that started Docker quits it when it's done. Any other use
 of Docker still asks the owner.
 
+**R19. The owner's interactive session publishes the bake-offs.** Told that no
+background session has the tools that publish claude.ai pages or read their comments,
+the owner chose to have their own session publish them ("This chat publishes").
+Consequence: R12's private pages and on-page comments stand. A design agent builds the
+bake-off as files and hands them over, and the orchestrator asks the owner's session to
+publish them. That session reads every file before it publishes, so a bake-off stays
+small and self-contained: libraries from a CDN the page may load, and fixture data and
+the base map as the page's own files. It relays the page's link, and later the owner's
+comments, back to the orchestrator.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

@@ -12,27 +12,33 @@ export { expect }
 
 const answerURL = '/fixtures/airspace.json'
 
-// Each test gets the app, with nothing sent off this machine, and fails on any error
-// the page reports. A load the CSP refuses is one: the page logs it, and MapLibre logs
-// one its worker makes.
-export const test = base.extend<{ app: App }>({
-  app: async ({ page, baseURL }, use) => {
-    const ui = new URL(baseURL!).origin
-    await page.context().route((url) => url.origin !== ui, (route) => route.abort())
-    const errors: Promise<string>[] = []
-    page.on('pageerror', (error) => errors.push(Promise.resolve(error.message)))
-    page.on('console', (message) => {
-      // The browser's line for each answer that isn't a success, which tests serve and
-      // air-api's calls get here. What the page makes of one, it shows or logs itself.
-      const isUnsuccessfulLoad = message.text().startsWith('Failed to load resource')
-      if (message.type() === 'error' && !isUnsuccessfulLoad) {
-        errors.push(describe(message))
-      }
-    })
+export const test = base.extend<{ pageGuard: void; app: App }>({
+  // Every test's page sends nothing off this machine, and the test fails on any error the
+  // page reports. A load the CSP refuses is one: the page logs it, and MapLibre logs one
+  // its worker makes.
+  pageGuard: [
+    async ({ page, baseURL }, use) => {
+      const ui = new URL(baseURL!).origin
+      await page.context().route((url) => url.origin !== ui, (route) => route.abort())
+      const errors: Promise<string>[] = []
+      page.on('pageerror', (error) => errors.push(Promise.resolve(error.message)))
+      page.on('console', (message) => {
+        // The browser's line for each answer that isn't a success, which tests serve and
+        // air-api's calls get here. What the page makes of one, it shows or logs itself.
+        const isUnsuccessfulLoad = message.text().startsWith('Failed to load resource')
+        if (message.type() === 'error' && !isUnsuccessfulLoad) {
+          errors.push(describe(message))
+        }
+      })
 
+      await use()
+
+      expect(await Promise.all(errors)).toEqual([])
+    },
+    { auto: true },
+  ],
+  app: async ({ page }, use) => {
     await use(new App(page))
-
-    expect(await Promise.all(errors)).toEqual([])
   },
 })
 
@@ -97,68 +103,63 @@ export class App {
   }
 
   async tapMapCenter() {
-    const map = await this.mapBox()
+    const map = await boxOf(this.map)
     await this.page.touchscreen.tap(map.x + map.width / 2, map.y + map.height / 2)
   }
 
   async tapMapCorner() {
-    const map = await this.mapBox()
+    const map = await boxOf(this.map)
     await this.page.touchscreen.tap(map.x + 8, map.y + 8)
   }
+}
 
-  async mapCenter(): Promise<Buffer> {
-    const map = await this.mapBox()
+export async function pixelsAtCenter(element: Locator): Promise<Buffer> {
+  const { x, y, width, height } = await boxOf(element)
 
-    return this.pixelsAround(map.x + map.width / 2, map.y + map.height / 2)
-  }
+  return pixelsAround(element.page(), x + width / 2, y + height / 2)
+}
 
-  async mapCorner(): Promise<Buffer> {
-    const map = await this.mapBox()
+export async function pixelsAtCorner(element: Locator): Promise<Buffer> {
+  const { x, y } = await boxOf(element)
 
-    return this.pixelsAround(map.x + 8, map.y + 8)
-  }
+  return pixelsAround(element.page(), x + 8, y + 8)
+}
 
-  // The map's pixels but for its edge, where a device pixel can blend it with what lies
-  // over it.
-  async mapInside(): Promise<Buffer> {
-    const { x, y, width, height } = await this.mapBox()
+// Its pixels but for its edge, where a device pixel can blend it with what lies over it.
+export async function pixelsInside(element: Locator): Promise<Buffer> {
+  const { x, y, width, height } = await boxOf(element)
 
-    return this.page.screenshot({
-      clip: { x: x + 1, y: y + 1, width: width - 2, height: height - 2 },
-    })
-  }
+  return element.page().screenshot({
+    clip: { x: x + 1, y: y + 1, width: width - 2, height: height - 2 },
+  })
+}
 
-  // Whether the cover lies over the whole area, its corners included, so none of it shows.
-  async isCovered(area: Locator, cover: Locator): Promise<boolean> {
-    const { x, y, width, height } = await boxOf(area)
-    const [left, top, right, bottom] = [x + 1, y + 1, x + width - 1, y + height - 1]
-    const points = [
-      [left, top],
-      [right, top],
-      [x + width / 2, y + height / 2],
-      [left, bottom],
-      [right, bottom],
-    ] as const
+function pixelsAround(page: Page, x: number, y: number): Promise<Buffer> {
+  return page.screenshot({ clip: { x: x - 4, y: y - 4, width: 8, height: 8 } })
+}
 
-    return cover.evaluate(
-      (element, around) =>
-        around.every(([atX, atY]) => element.contains(document.elementFromPoint(atX, atY))),
-      points,
-    )
-  }
+// Whether the cover lies over the whole area, its corners included, so none of it shows.
+export async function isCovered(area: Locator, cover: Locator): Promise<boolean> {
+  const { x, y, width, height } = await boxOf(area)
+  const [left, top, right, bottom] = [x + 1, y + 1, x + width - 1, y + height - 1]
+  const points = [
+    [left, top],
+    [right, top],
+    [x + width / 2, y + height / 2],
+    [left, bottom],
+    [right, bottom],
+  ] as const
 
-  // Whether nothing lies over any part of it.
-  async isInSight(element: Locator): Promise<boolean> {
-    return this.isCovered(element, element)
-  }
+  return cover.evaluate(
+    (element, around) =>
+      around.every(([atX, atY]) => element.contains(document.elementFromPoint(atX, atY))),
+    points,
+  )
+}
 
-  private mapBox() {
-    return boxOf(this.map)
-  }
-
-  private pixelsAround(x: number, y: number): Promise<Buffer> {
-    return this.page.screenshot({ clip: { x: x - 4, y: y - 4, width: 8, height: 8 } })
-  }
+// Whether nothing lies over any part of it.
+export function isInSight(element: Locator): Promise<boolean> {
+  return isCovered(element, element)
 }
 
 export async function boxOf(element: Locator) {

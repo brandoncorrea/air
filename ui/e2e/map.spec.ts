@@ -1,14 +1,25 @@
 import { airspaceAnswer, classBShelf, problem, restrictedArea } from './answers.ts'
-import { expect, test, type App } from './app.ts'
+import {
+  expect,
+  isCovered,
+  pixelsAtCenter,
+  pixelsAtCorner,
+  pixelsInside,
+  test,
+  type App,
+} from './app.ts'
 
 test('the map draws an airspace where it lies, and nothing elsewhere', async ({ app }) => {
   await app.open(airspaceAnswer())
-  const withoutAirspace = { center: await app.mapCenter(), corner: await app.mapCorner() }
+  const withoutAirspace = {
+    center: await pixelsAtCenter(app.map),
+    corner: await pixelsAtCorner(app.map),
+  }
 
   await app.open(airspaceAnswer(classBShelf()))
 
-  expect(await app.mapCenter()).not.toEqual(withoutAirspace.center)
-  expect(await app.mapCorner()).toEqual(withoutAirspace.corner)
+  expect(await pixelsAtCenter(app.map)).not.toEqual(withoutAirspace.center)
+  expect(await pixelsAtCorner(app.map)).toEqual(withoutAirspace.corner)
 })
 
 const baseMapFiles = ['land', 'lakes', 'states']
@@ -41,7 +52,7 @@ for (const { what, status, title } of answersAirCannotVouchFor) {
     await expect(app.unknown).toHaveText(`Airspace unknown ${title} Source: FAA NASR`, {
       useInnerText: true,
     })
-    expect(await app.isCovered(app.map, app.unknown)).toBe(true)
+    expect(await isCovered(app.map, app.unknown)).toBe(true)
     expect(await showsNoBaseMap(app, () => app.open(answer))).toBe(true)
   })
 }
@@ -52,7 +63,7 @@ test('air out of reach covers the map with airspace unknown', async ({ app }) =>
   await expect(app.unknown).toHaveText('Airspace unknown air could not be reached', {
     useInnerText: true,
   })
-  expect(await app.isCovered(app.map, app.unknown)).toBe(true)
+  expect(await isCovered(app.map, app.unknown)).toBe(true)
   expect(await showsNoBaseMap(app, () => app.openWithAirOutOfReach())).toBe(true)
 })
 
@@ -60,12 +71,12 @@ test('air out of reach covers the map with airspace unknown', async ({ app }) =>
 // opened again with every outline gone. isCovered can't tell, as a cover one can see
 // through still lies over the map.
 async function showsNoBaseMap(app: App, open: () => Promise<void>): Promise<boolean> {
-  const shown = await app.mapInside()
+  const shown = await pixelsInside(app.map)
   await Promise.all(baseMapFiles.map((outlines) => app.emptyBaseMapFile(outlines)))
 
   await open()
 
-  return (await app.mapInside()).equals(shown)
+  return (await pixelsInside(app.map)).equals(shown)
 }
 
 test('tapping an airspace shows its name, class, floor and ceiling, as air gives them', async ({

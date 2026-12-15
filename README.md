@@ -56,6 +56,9 @@ for production, it calls `https://air-api.bwawan.com`, never a local air.
 `make -C ui image-check` builds and runs the image to test what nginx serves, so it
 needs Docker.
 
+`make -C ui preview` builds the bake-off page into `ui/preview/dist`, the files the
+owner's session publishes (`docs/standards/ui.md`, Bake-offs).
+
 ## The Supervisor
 
 A launchd agent keeps the factory running while this Mac is on AC power and online. It

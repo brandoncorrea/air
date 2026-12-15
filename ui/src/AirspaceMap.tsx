@@ -4,10 +4,16 @@ import workerURL from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef } from 'react'
 
 import type { AirspaceFeature } from './airspaceAnswer.ts'
-import { airspaceLayer, mapStyle } from './mapStyle.ts'
+import lakes from './basemap/lakes.json?url'
+import land from './basemap/land.json?url'
+import states from './basemap/states.json?url'
+import { airspaceLayer, appLook, mapStyle } from './mapStyle.ts'
 
 // A worker from the app's own files, which the CSP's script-src 'self' allows.
 setWorkerUrl(workerURL)
+
+// Natural Earth's outlines of North America (decisions/air-ylh.2.md, D5).
+const baseMap = { land, lakes, states }
 
 interface Props {
   features?: AirspaceFeature[]
@@ -39,7 +45,11 @@ export function AirspaceMap({ features, onDrawn, onUndrawable, onTap }: Props) {
 // No map in a browser that can't draw one, as one without WebGL 2.
 function createMap(container: HTMLElement, features?: AirspaceFeature[]): Map | undefined {
   try {
-    return new Map({ container, style: mapStyle(features), attributionControl: false })
+    return new Map({
+      container,
+      style: mapStyle(appLook, baseMap, features),
+      attributionControl: false,
+    })
   } catch {
     return undefined
   }

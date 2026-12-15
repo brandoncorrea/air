@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// The same software WebGL everywhere, GPU or none, so a map draws alike on every machine.
+const launchOptions = { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
+
 export default defineConfig({
   testDir: 'e2e',
   globalSetup: './e2e/serve.ts',
@@ -9,11 +12,13 @@ export default defineConfig({
   projects: [
     {
       name: 'phone',
-      use: {
-        ...devices['Pixel 7'],
-        // The same software WebGL everywhere, GPU or none, so a map draws alike on every machine.
-        launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
-      },
+      testIgnore: '*.wide.spec.ts',
+      use: { ...devices['Pixel 7'], launchOptions },
+    },
+    {
+      name: 'wide',
+      testMatch: '*.wide.spec.ts',
+      use: { ...devices['Desktop Chrome'], launchOptions },
     },
   ],
 })

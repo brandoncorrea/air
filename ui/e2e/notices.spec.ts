@@ -1,5 +1,5 @@
 import { airspaceAnswer, classBShelf, problem } from './answers.ts'
-import { boxOf, expect, test, type App } from './app.ts'
+import { boxOf, expect, isInSight, test, type App } from './app.ts'
 
 const screens: [string, (app: App) => Promise<void>][] = [
   ['the map', (app) => app.open(airspaceAnswer(classBShelf()))],
@@ -25,7 +25,7 @@ for (const [screen, open] of screens) {
 
       for (const notice of [app.sampleDataWarning, app.apiStatus]) {
         await expect(notice).toBeInViewport({ ratio: 1 })
-        expect(await app.isInSight(notice)).toBe(true)
+        expect(await isInSight(notice)).toBe(true)
         const [above, map] = [await boxOf(notice), await boxOf(app.map)]
         expect(above.y + above.height).toBeLessThanOrEqual(map.y)
       }

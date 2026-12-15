@@ -1,4 +1,4 @@
-.PHONY: check image-check
+.PHONY: check image-check preview
 
 check:
 	npm ci --no-audit --no-fund
@@ -13,3 +13,8 @@ check:
 image-check:
 	npm ci --no-audit --no-fund
 	npm run --silent test:image -- --reporter=agent
+
+# Builds the bake-off page into preview/dist (docs/standards/ui.md, Bake-offs).
+preview:
+	npm ci --no-audit --no-fund
+	npm run --silent build:preview -- --logLevel warn

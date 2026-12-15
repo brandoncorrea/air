@@ -13,6 +13,31 @@
 - **Say "Sample data, not for navigation" on every screen** (R15): a screen renders in
   `App`, below the warning in `ui/index.html` and `ApiStatus`, and never covers either.
 
+## Bake-offs
+
+A design's variants go side by side on the bake-off page, `ui/preview/`, which the
+owner's session publishes as a private claude.ai page (R19). `make -C ui preview` builds
+it into `ui/preview/dist`. The page runs in a sandboxed frame, and is read whole before
+it is published:
+
+- **One whole page:** `index.html` starts `<!DOCTYPE html>`, and its `<title>` is
+  followed straight away by `<meta name="claude:search">`, 2-4 plain sentences on what
+  the page is, under 600 characters.
+- **Its own script and styles inline:** small, unminified, and with no framework in it.
+  Draw the variants with the app's own style code, so the approved one is what ships.
+- **Libraries from cdnjs,** `cdn.jsdelivr.net/npm/` or `unpkg.com`, pinned to an exact
+  version at least two weeks old, with its SRI hash. MapLibre comes as its UMD build,
+  never in the page's own files. MapLibre 6 has no UMD build, so the page loads the 5.x
+  build that `maplibre-gl-umd` pins in `ui/package.json`, and the browser tests serve
+  that copy in its place.
+- **Nothing from another host:** the base map, the fixtures, and any glyphs or sprites
+  are the page's own files, loaded by a relative path, each about 100 KB or less, and
+  the whole directory small.
+  Images only as `data:` or `blob:` URIs. MapLibre's worker starts from a `blob:` URL.
+- **Each variant at a plain `#variant-a`,** with no `#/path` and no query string.
+- **No `alert`, `confirm`, download or `window.open`.**
+- **Sample data only, marked once,** and nothing from this machine: no paths, no names.
+
 ## Serving
 
 - **The image is what deploys** (R16): `ui/Dockerfile` builds the page, and nginx serves

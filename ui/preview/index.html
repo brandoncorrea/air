@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Air: airspace map style bake-off</title>
+    <meta name="claude:search" content="A bake-off of the airspace map style for air, an open-source service that serves airspace. Three variants, A to C, each draw the same sample airspace and the cover that says airspace is unknown. They differ in the colours of the base map and of the airspace, and in the hatching of the cover." />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.css"
+      integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"
+      crossorigin="anonymous"
+    />
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.js"
+      integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL"
+      crossorigin="anonymous"
+    ></script>
+  </head>
+  <body>
+    <p class="sample-data">Sample data, not for navigation</p>
+    <header>
+      <h1>Airspace map style</h1>
+      <nav aria-label="Variants">
+        <a href="#variant-a">A</a>
+        <a href="#variant-b">B</a>
+        <a href="#variant-c">C</a>
+      </nav>
+    </header>
+    <main class="variants">
+      <section id="variant-a" class="variant" aria-labelledby="variant-a-name">
+        <h2 id="variant-a-name">A: as built</h2>
+        <p>One blue for every airspace, on a light map. Unknown: grey hatching.</p>
+      </section>
+      <section id="variant-b" class="variant" aria-labelledby="variant-b-name">
+        <h2 id="variant-b-name">B: light, by kind</h2>
+        <p>
+          Airspace with a class in blue, other airspace in magenta, on a light map. Unknown:
+          red and white hatching.
+        </p>
+      </section>
+      <section id="variant-c" class="variant" aria-labelledby="variant-c-name">
+        <h2 id="variant-c-name">C: dark, by kind</h2>
+        <p>
+          Airspace with a class in blue, other airspace in orange, on a dark map. Unknown:
+          black and dark red hatching.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

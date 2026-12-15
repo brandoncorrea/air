@@ -1,0 +1,108 @@
+/* One screen tall, so the sample-data warning above the variants never scrolls away. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  margin: 0;
+  font: 1rem system-ui, sans-serif;
+}
+
+.sample-data {
+  margin: 0;
+  padding: 0.5rem;
+  background: #ffd60a;
+  color: #000;
+  font-weight: bold;
+  text-align: center;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.25rem 0.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+nav {
+  display: flex;
+  gap: 0.5rem;
+}
+
+nav a {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #555;
+  border-radius: 0.25rem;
+  color: inherit;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.variants {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+}
+
+/* On a phone, one variant: the one the #name names, or the first. */
+.variant {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.variant:target,
+.variants:not(:has(.variant:target)) > .variant:first-child {
+  display: flex;
+}
+
+/* On a wide screen, every variant, side by side. */
+@media (min-width: 60rem) {
+  .variant {
+    display: flex;
+  }
+}
+
+.variant > h2 {
+  margin: 0 0.5rem;
+  font-size: 1rem;
+}
+
+.variant > p {
+  margin: 0 0.5rem;
+  font-size: 0.875rem;
+}
+
+.answer-map {
+  position: relative;
+  flex: 1;
+}
+
+.answer-map > .map {
+  position: absolute;
+  inset: 0;
+}
+
+#variant-b .unknown-airspace {
+  background: repeating-linear-gradient(-45deg, #b00020 0 0.75rem, #fff 0.75rem 1.5rem);
+}
+
+#variant-b .unknown-airspace > div {
+  border-top-width: 0.5rem;
+}
+
+#variant-c .unknown-airspace {
+  background: repeating-linear-gradient(-45deg, #141414 0 0.75rem, #4a0d14 0.75rem 1.5rem);
+}
+
+#variant-c .unknown-airspace > div {
+  border-color: #ff4d5e;
+  background: #141414;
+  color: #fff;
+}

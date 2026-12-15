@@ -136,15 +136,18 @@ Bash tool keeps a `cd` that succeeds, and your session moves there.
 
 A feature's UI is built to a design the owner approved (R12).
 
-1. A `design` bead's agent builds its variants on the preview page, publishes the page
-   as a private claude.ai page, and gives its link in the handover. The bead is reviewed
-   and merged like any other.
-2. Once it lands, note the page on its approval bead and tell the owner in your next
+1. A `design` bead's agent builds its variants as a preview page of files, with
+   `index.html` as the entry, to the rules in `docs/standards/ui.md`. It gives the
+   build's command in the handover. The bead is reviewed and merged like any other.
+2. Once it lands, build the page from `master` in a detached checkout. Send the owner's
+   interactive session the directory's absolute path, the bead and a title. That
+   session reads every file and publishes the page as a private claude.ai page (R19).
+   Note the link it sends back on the approval bead, and tell the owner in your next
    report that it waits for them.
-3. The owner answers in the page's comments. Each time you wake, read the comments on
-   the page of every open approval bead (claude-artifacts `read_comments`). Copy new ones
-   into the approval bead's mailbox as `<time>-orchestrator-owner.md`, the owner's words
-   unchanged, and note the file's name on the bead.
+3. The owner answers in the page's comments. Their session sends you the comments, or
+   you ask it for them. Copy them into the approval bead's mailbox as
+   `<time>-orchestrator-owner.md`, the owner's words unchanged, and note the file's
+   name on the bead.
 4. Approved: close the approval bead, naming the variant and the file. Another round
    asked for: file the next round's `design` bead with that file in its mailbox, and
    make the approval bead depend on it.

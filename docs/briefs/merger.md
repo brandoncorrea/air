@@ -97,7 +97,11 @@ next on the `master` the last one made.
    `<time>-merge-queue-actions-<commit>.log`. The run passes only if it exits 0; if it
    doesn't, add `gh run view <run-id> --log-failed` to that log. The run does
    `make check`, `make mutate` against `master`, and `make -C ui check` when the
-   candidate touches `ui/`. Note its URL, its result and its time.
+   candidate touches `ui/`. It builds and runs air's image when the candidate changes
+   `Dockerfile`, `Dockerfile.dockerignore` or `.dockerignore`, and the UI's, through
+   `make -C ui image-check`, when it changes `ui/Dockerfile`,
+   `ui/Dockerfile.dockerignore`, `ui/.dockerignore` or `ui/nginx.conf`. Note its URL,
+   its result and its time.
 5. **Land it, if the run passed or none was needed.**
    - `git fetch origin`, and compare `origin/master` with the commit you started from:
      - Unchanged: `git push origin HEAD:master`.

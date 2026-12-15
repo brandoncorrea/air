@@ -16,5 +16,6 @@
     "noUncheckedIndexedAccess": true,
     "tsBuildInfoFile": "node_modules/.tmp/app.tsbuildinfo"
   },
-  "include": ["src", "preview"]
+  "include": ["src", "preview"],
+  "exclude": ["src/failOnConsoleError.ts", "src/failOnConsoleError.test.ts"]
 }

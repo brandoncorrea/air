@@ -61,10 +61,11 @@ const { state } = maplibre
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  // Registered first, so it runs after each helper's unmount, which act needs this set for.
+  onTestFinished(() => void vi.unstubAllGlobals())
   state.drawable = true
   state.maps = []
   state.drawnAt = {}
-  return () => vi.unstubAllGlobals()
 })
 
 test('no map is drawn until air has answered, and the screen is busy', async () => {

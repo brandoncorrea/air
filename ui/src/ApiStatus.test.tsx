@@ -10,12 +10,13 @@ const commit = '4348e53701be90189deb3513e655b2d126aa6c5c'
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  // Registered first, so it runs after each helper's unmount, which act needs this set for.
+  onTestFinished(() => void vi.unstubAllGlobals())
   vi.stubEnv('VITE_AIR_API', api)
   vi.useFakeTimers()
   return () => {
     vi.useRealTimers()
     vi.unstubAllEnvs()
-    vi.unstubAllGlobals()
   }
 })
 

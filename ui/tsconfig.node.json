@@ -19,6 +19,8 @@
     "browsers.ts",
     "build.test.ts",
     "csp.ts",
+    "src/failOnConsoleError.ts",
+    "src/failOnConsoleError.test.ts",
     "image.test.ts",
     "mutation/*.ts",
     "preview.test.ts",

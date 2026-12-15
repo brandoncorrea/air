@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     // Vitest empties stylesheets unless told not to.
     css: true,
+    setupFiles: ['src/failOnConsoleError.ts'],
     // Playwright runs these.
     exclude: [...configDefaults.exclude, 'e2e/**'],
   },

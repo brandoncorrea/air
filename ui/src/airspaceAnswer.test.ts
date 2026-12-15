@@ -1,7 +1,28 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import sample from '../public/fixtures/airspace.json?raw'
-import { readAirspaceAnswer } from './airspaceAnswer.ts'
+import { askForAirspace, readAirspaceAnswer } from './airspaceAnswer.ts'
+
+afterEach(() => vi.unstubAllGlobals())
+
+test('a request that fails is unknown, as air could not be reached', async () => {
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+
+  expect(await askForAirspace('/airspace')).toEqual({
+    kind: 'unknown',
+    reason: 'air could not be reached',
+  })
+})
+
+test('the answer to the request is read as air gave it', async () => {
+  const fetchAir = vi.fn<typeof fetch>(async () => new Response(sample))
+  vi.stubGlobal('fetch', fetchAir)
+
+  const answer = await askForAirspace('/airspace')
+
+  expect(fetchAir).toHaveBeenCalledWith('/airspace')
+  expect(answer.kind).toBe('airspace')
+})
 
 test.each<[string, unknown, { reason: string; source?: string }]>([
   [
@@ -89,6 +110,10 @@ test.each<[string, (feature: Feature) => unknown]>([
   ],
   ['is a point', (area) => ({ ...area, geometry: { type: 'Point', coordinates: [-80, 41] } })],
   [
+    'is a line string holding the coordinates of a multipolygon',
+    (area) => ({ ...area, geometry: { ...area.geometry, type: 'LineString' } }),
+  ],
+  [
     'is a polygon with no ring',
     (area) => ({ ...area, geometry: { type: 'Polygon', coordinates: [] } }),
   ],
@@ -108,6 +133,16 @@ test.each<[string, (feature: Feature) => unknown]>([
   [
     'has a ring written as text',
     (area) => withCoordinates(area, [['-80 41, -79 41, -78 42, -80 41']]),
+  ],
+  [
+    'has a bad ring after a good one',
+    (area) => ({
+      ...area,
+      geometry: {
+        type: 'Polygon',
+        coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]], [[0, 0], [1, 0], [0, 0]]],
+      },
+    }),
   ],
   [
     'has an edge west across more than 180° of longitude',

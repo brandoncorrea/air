@@ -1,4 +1,7 @@
-# Testing — Go
+# Testing
+
+Go's rules, except UI Tests at the end, which says which of them bind `ui/` and what
+replaces the rest.
 
 ## Names
 
@@ -206,3 +209,35 @@ subject, still ending in `test`. Nothing only tests use goes in a production pac
 `.gremlins.yaml` excludes every path containing `test/` from mutation, so the suffix
 matters both ways: a support package without it gets mutated, and a production package
 with it escapes mutation testing.
+
+## UI Tests
+
+`ui/`'s unit tests run under vitest, and Playwright drives `ui/e2e`. Every rule above
+binds them, except those that are Go's alone: the external test package and
+`export_test.go`, `testify` suites, `t.Cleanup`, and `go test -fuzz`. A test's name is a
+plain sentence for the behavior, as `test('…')` takes. In place of fuzzing a decoder of
+untrusted input, like `airspaceAnswer.ts`, a table of malformed inputs that must be
+rejected stands in, with a row for each way the input can be wrong. Render a component and
+assert on what a person sees, not on its state.
+
+- **`make -C ui mutate`** mutates, with Stryker, the lines of `ui/src` your branch changes
+  since its merge base with `origin/master` (`BASE=<ref>` names another). A change to a
+  test, or deleting or moving one, mutates all of `src`, as Go's run does the whole package.
+  Stryker keeps only mutants whose whole node lies in a changed range, so an edit inside a
+  multi-line expression doesn't mutate the operator joining it.
+- **`make -C ui mutate-all`** mutates all of `src`, at each checkpoint.
+- **Stryker lives in `ui/mutation/`,** apart from `ui/package.json`, so its audit advisories
+  stay out of `make -C ui check`. It rewrites files in place, so a run starts only from a
+  clean `ui/` and fails if it isn't clean afterwards; `make -C ui check` fails if anything
+  outside `ui/mutation/` holds its instrumentation.
+- **A mutant that survives, that no unit test runs, or that gets no verdict** (a timeout,
+  a runtime error, a compile error) fails the run. A survivor is a missing test, as in Go,
+  and a playwright test in `ui/e2e` is no cover for it. A timeout that is a hang means the
+  test must fail fast: never raise the limit.
+- **Kill a survivor with a test.** One no test can kill, an equivalent mutant, you remove by
+  rewriting the code so it has none, or in a component mark with
+  `// Stryker disable next-line <Mutator>: <why>`, which the handover names. Code that
+  decides what the map tells about airspace, like `airspaceAnswer.ts`, never takes one:
+  there a survivor is always a missing test.
+- **CSS and build settings** are not mutated by Stryker: `docs/standards/ui.md` says how a
+  change to one is checked.

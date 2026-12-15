@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "inPlace": true,
+  "tempDirName": "node_modules/.stryker-tmp",
+  "coverageAnalysis": "perTest",
+  "disableTypeChecks": false,
+  "reporters": ["clear-text", "json"],
+  "jsonReporter": { "fileName": "node_modules/.stryker-report.json" },
+  "thresholds": { "high": 100, "low": 100, "break": 100 },
+  "ignorePatterns": ["mutation", "e2e", "preview", "dist", "test-results"]
+}

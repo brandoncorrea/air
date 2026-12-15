@@ -18,6 +18,7 @@
     "build.test.ts",
     "csp.ts",
     "image.test.ts",
+    "mutation/*.ts",
     "preview.test.ts",
     "vite.config.ts",
     "vite.config.test.ts",

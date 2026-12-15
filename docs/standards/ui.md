@@ -59,3 +59,16 @@ it is published:
 - **No way round dependency safety:** no registry override, `--force` or
   `--legacy-peer-deps`, and no audit suppression without a logged reason.
 - **Approve or deny each dependency's install script** with `npm install-scripts`.
+
+## Tests and Mutants
+
+`docs/standards/testing.md`, UI Tests, says which of its rules bind `ui/` and how Stryker
+mutates `ui/src`. Stryker can't mutate CSS or a build setting (`vite.config.ts`,
+`index.html`, `nginx.conf`, the CSP), so sweep each line you change in one by hand: delete
+or alter it, and run `make -C ui check`.
+
+- **If the built page or a computed style changes without it,** and no test fails, a test
+  is missing: add one (`build.test.ts`, a component test, or `ui/e2e`). Never delete the
+  line because no test sees it.
+- **It is dead only if the build is byte-identical without it:** build with and without,
+  `diff -r` the two `dist/` folders, and put the empty diff in the handover.

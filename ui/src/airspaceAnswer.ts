@@ -94,14 +94,11 @@ function isAirspaceGeometry(geometry: unknown): geometry is AirspaceGeometry {
   if (!isObject(geometry) || !namesNoCRS(geometry)) {
     return false
   }
-  switch (geometry.type) {
-    case 'Polygon':
-      return isPolygon(geometry.coordinates)
-    case 'MultiPolygon':
-      return isListOf(geometry.coordinates, isPolygon)
-    default:
-      return false
+  if (geometry.type === 'Polygon') {
+    return isPolygon(geometry.coordinates)
   }
+
+  return geometry.type === 'MultiPolygon' && isListOf(geometry.coordinates, isPolygon)
 }
 
 function isPolygon(rings: unknown): rings is LinearRing[] {
@@ -114,20 +111,22 @@ function isLinearRing(positions: unknown): positions is LinearRing {
     Array.isArray(positions) &&
     positions.length >= 4 &&
     positions.every(isPosition) &&
-    positions[0]?.[0] === positions.at(-1)?.[0] &&
-    positions[0]?.[1] === positions.at(-1)?.[1] &&
+    isClosed(positions) &&
     hasNoAmbiguousEdge(positions)
   )
+}
+
+function isClosed(ring: Position[]): boolean {
+  const [firstLongitude, firstLatitude] = ring[0]!
+  const [lastLongitude, lastLatitude] = ring.at(-1)!
+
+  return firstLongitude === lastLongitude && firstLatitude === lastLatitude
 }
 
 // docs/standards/airspace-data.md: an edge spanning 180° of longitude or more could run
 // either way round the world, and the map would draw it the other way.
 function hasNoAmbiguousEdge(ring: LinearRing): boolean {
-  return ring.every((position, index) => {
-    const previous = ring[index - 1]
-
-    return !previous || Math.abs(position[0] - previous[0]) < 180
-  })
+  return ring.slice(1).every((position, index) => Math.abs(position[0] - ring[index]![0]) < 180)
 }
 
 // RFC 7946 §3.1.1: longitude and latitude, in degrees. A third coordinate has no place in

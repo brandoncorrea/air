@@ -1,0 +1,61 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { afterEach, expect, test } from 'vitest'
+
+import { strykerLeftovers } from './leftovers.ts'
+
+const made: string[] = []
+
+afterEach(() => made.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+
+// A git repository holding files, under a ui/ folder, with node_modules ignored.
+function tree(files: Record<string, string>): string {
+  const root = mkdtempSync(join(tmpdir(), 'air-leftovers-'))
+  made.push(root)
+  const ui = join(root, 'ui')
+  for (const [path, text] of Object.entries({ '.gitignore': '/node_modules/\n/dist/\n', ...files })) {
+    mkdirSync(dirname(join(ui, path)), { recursive: true })
+    writeFileSync(join(ui, path), text)
+  }
+  execFileSync('git', ['init', '--quiet'], { cwd: root })
+
+  return ui
+}
+
+test.each([
+  ['a setup file', 'stryker-setup-3.js', ''],
+  ['a setup file in a folder', 'src/stryker-setup-3.js', ''],
+  ['an instrumented file', 'src/a.ts', 'function stryNS_9fa48() {}\n'],
+  ['a mutant’s coverage call', 'src/a.tsx', 'stryCov_9fa48("1")\n'],
+  ['an instrumented module file', 'src/a.mjs', 'stryNS_\n'],
+  ['a file with the type checks off', 'vite.config.ts', '// @ts-nocheck\nexport default {}\n'],
+  ['one with them off below a comment', 'csp.ts', '// header\n// @ts-nocheck\nconst a = 1\n'],
+  ['a file under a folder named mutation', 'src/mutation/a.ts', 'stryNS_\n'],
+  ['a file under a folder named lib', 'src/lib/node_modules_a.ts', 'stryNS_\n'],
+])('%s is a leftover', (_, path, text) => {
+  expect(strykerLeftovers(tree({ [path]: text }))).toEqual([path])
+})
+
+test('ordinary code, other file types and what git ignores are not', () => {
+  const ui = tree({
+    'src/a.ts': 'export const a = 1 // @ts-nocheck\n// @ts-nocheck is how it is turned off\n',
+    'src/a.ts.md': 'stryNS_\n',
+    'src/page.html': '// @ts-nocheck\n',
+    'mutation/mutate.ts': '// @ts-nocheck\nstryNS_\n',
+    'mutation/stryker-setup-1.js': '',
+    'node_modules/pkg/index.js': 'stryNS_\n',
+    'dist/index.js': 'stryNS_\n',
+  })
+
+  expect(strykerLeftovers(ui)).toEqual([])
+})
+
+test('a tracked file that was deleted is not read', () => {
+  const ui = tree({ 'src/a.ts': 'a\n' })
+  execFileSync('git', ['add', '--all'], { cwd: ui })
+  rmSync(join(ui, 'src/a.ts'))
+
+  expect(strykerLeftovers(ui)).toEqual([])
+})

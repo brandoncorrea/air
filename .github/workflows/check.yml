@@ -108,7 +108,8 @@ jobs:
             exit 1
           fi
 
-      - if: steps.changes.outputs.ui == 'true'
+      # A checkpoint mutates all of ui/src, changed or not.
+      - if: steps.changes.outputs.ui == 'true' || inputs.mutate-all
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ui/package.json
@@ -122,6 +123,12 @@ jobs:
 
       - if: steps.changes.outputs.ui == 'true'
         run: make -C ui check
+
+      - if: steps.changes.outputs.ui == 'true' && !inputs.mutate-all
+        run: make -C ui mutate BASE=origin/master
+
+      - if: inputs.mutate-all
+        run: make -C ui mutate-all
 
       # Its files lie under ui/, so setup-node has run.
       - if: steps.changes.outputs.ui-image == 'true'

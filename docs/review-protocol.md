@@ -67,7 +67,8 @@ The reviewer runs the checks itself and does not take the author's word for them
    justified in the handover. Check that it doesn't loosen a gate for the code beside
    it. The protected-paths check refuses a `go.work`, a `go.work.sum` and anything
    under a `vendor/` folder, wherever they are: a `go.work` replace is CLAUDE.md rule
-   9's `replace` by another name.
+   9's `replace` by another name. Below the root, it refuses a `.mcp.json` and anything
+   named `.claude` or under a folder of that name, whatever the labels.
 
 Reviewers cite the rule a finding breaks: a bead criterion, a scenario, a Safety Rule,
 or a section of a standard. Do not enforce rules that aren't written down. If a rule

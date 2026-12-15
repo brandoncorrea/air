@@ -30,6 +30,8 @@ const (
 	SharedSettings       Reason = "the shared settings, which need the settings-change label"
 	NotTheSharedSettings Reason = "another name for .claude/settings.json, or not one plain file in its place"
 	PersonalSettings     Reason = "the personal settings, which no branch carries"
+	// air-tq7.18 O1: a session started in that folder runs it, and no R14 approval covers it.
+	ConfigurationBelowTheRoot Reason = "Claude Code configuration below the root, which no branch carries"
 	// R2: only the owner's acceptance session writes scenario files.
 	ScenarioFile          Reason = "a scenario file, which only the owner's acceptance session changes"
 	RulesUnderAnotherName Reason = "a name this Mac takes for CLAUDE.md or DECISIONS.md"

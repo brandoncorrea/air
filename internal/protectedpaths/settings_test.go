@@ -109,6 +109,35 @@ func TestRefusesSomethingElseInPlaceOfTheSharedSettingsWhateverTheLabels(t *test
 	}
 }
 
+// A session started in a folder runs that folder's settings, MCP servers and subagents, and
+// a session started above it loads its skills once Claude works on a file there.
+func TestRefusesClaudeCodeConfigurationBelowTheRootWhateverTheLabels(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+	}{
+		{"a subagent two folders down", "ui/src/.claude/agents/x.md"},
+		{"the personal settings in another letter case", "ui/.Claude/settings.local.json"},
+		{"an entry in the folder's place", "ui/.claude"},
+		{"MCP servers in another letter case", "ui/.MCP.json"},
+		{"in acceptance/", "acceptance/.claude/settings.json"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			verdict := judgePath(c.path, "settings-change", "acceptance-change")
+
+			require.Equal(t,
+				[]protectedpaths.Refusal{{Path: c.path, Reason: protectedpaths.ConfigurationBelowTheRoot}},
+				verdict.Refusals)
+		})
+	}
+}
+
+// Whether the root's .mcp.json needs a guard is the owner's to rule (air-tq7.31).
+func TestLeavesTheRootsMCPServers(t *testing.T) {
+	require.Empty(t, judgePath(".mcp.json").Refusals)
+}
+
 // The personal settings outrank the shared ones, so a branch carrying them would change
 // how every session runs without the owner's approval.
 func TestRefusesThePersonalSettingsWhateverTheLabels(t *testing.T) {

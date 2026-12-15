@@ -151,6 +151,8 @@ func reasonToRefuse(path string, change Change, labels []string) (Reason, bool) 
 		return PersonalSettings, true
 	case isAt(folded, sharedSettings):
 		return reasonToRefuseSharedSettings(path, change, labels)
+	case isConfigurationBelowTheRoot(folded):
+		return ConfigurationBelowTheRoot, true
 	case isModuleOverride(folded):
 		return ModuleOverride, true
 	case isInPlaceOfAProtectedFolder(folded):
@@ -235,6 +237,13 @@ func isAnotherNameForRules(path, folded string) bool {
 
 func isAtAny(folded string, names []string) bool {
 	return slices.ContainsFunc(names, func(name string) bool { return isAt(folded, name) })
+}
+
+// isConfigurationBelowTheRoot reports whether a folded path names a .claude folder below the
+// root, or lies under one, or names a .mcp.json there.
+func isConfigurationBelowTheRoot(folded string) bool {
+	belowTheRoot := strings.Split(folded, "/")[1:]
+	return slices.Contains(belowTheRoot, ".claude") || strings.HasSuffix(folded, "/.mcp.json")
 }
 
 // isModuleOverride reports whether a folded path names a go.work file or its sums, or lies

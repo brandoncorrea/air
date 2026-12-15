@@ -5,6 +5,7 @@
   "inPlace": true,
   "tempDirName": "node_modules/.stryker-tmp",
   "coverageAnalysis": "perTest",
+  "vitest": { "configFile": "mutation/vitest.config.ts" },
   "disableTypeChecks": false,
   "reporters": ["clear-text", "json"],
   "jsonReporter": { "fileName": "node_modules/.stryker-report.json" },

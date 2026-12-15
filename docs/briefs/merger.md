@@ -13,9 +13,10 @@ writes it, never typed.
 
 ## Where You Work
 
-- Only in your own checkouts, `.worktrees/merge-<bead>`. Start every shell command with
-  `cd <checkout> &&`, and give file tools absolute paths under it. Never work in the
-  main checkout or another agent's worktree, except to remove one as step 5 says.
+- Only in your own checkouts, `../air.worktrees/merge-<bead>`. Start every shell
+  command with `cd <checkout> &&`, and give file tools absolute paths under it. Never
+  work in the main checkout or another agent's worktree, except to remove one as step
+  5 says.
 - You change no code. A check that fails is reported, never fixed.
 - You push nothing but `master`, in step 5, and the candidate's `queue/<bead>` branch,
   which you delete again, in step 4.
@@ -43,11 +44,11 @@ next on the `master` the last one made.
 
    ```sh
    git fetch origin
-   git worktree add --detach .worktrees/merge-<bead> origin/master
-   cd .worktrees/merge-<bead> && git rev-parse origin/master  # the master you start from; write it down
-   cd .worktrees/merge-<bead> && go run ./cmd/protectedpaths -base origin/master -head <branch> \
+   git worktree add --detach ../air.worktrees/merge-<bead> origin/master
+   cd ../air.worktrees/merge-<bead> && git rev-parse origin/master  # the master you start from; write it down
+   cd ../air.worktrees/merge-<bead> && go run ./cmd/protectedpaths -base origin/master -head <branch> \
      -labels "$(bd label list <bead> --json | jq -r 'join(",")')"
-   cd .worktrees/merge-<bead> && git diff origin/master...<branch> -- CLAUDE.md DECISIONS.md
+   cd ../air.worktrees/merge-<bead> && git diff origin/master...<branch> -- CLAUDE.md DECISIONS.md
    ```
 
    Stop and report unless:
@@ -135,9 +136,9 @@ next on the `master` the last one made.
 
      Never `--force` either. If `bd` refuses, leave the bead open and report why.
    - Remove your checkout with `git worktree remove --force`. Remove the implementer's
-     `.worktrees/<bead>` and the reviewer's `.worktrees/review-<bead>` only once
-     `git -C <path> status --short` prints nothing, and never with `--force`. Leave one
-     that isn't clean, and report it.
+     `../air.worktrees/<bead>` and the reviewer's `../air.worktrees/review-<bead>` only
+     once `git -C <path> status --short` prints nothing, and never with `--force`. Leave
+     one that isn't clean, and report it.
    - Keep the branch's commits, which exist nowhere else:
      `git branch -m <branch> merged/<branch>`. Then back up the beads: `bd dolt push`
      (R11). If it fails, say so in your report; never push with `--force`.

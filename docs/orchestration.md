@@ -47,7 +47,10 @@ agent checks each candidate before it lands (J5).
    agents on this Mac too: check `sysctl -n vm.loadavg` before adding one, and hold
    back when it is high.
 2. Give the bead its own worktree, cut from an up-to-date `master`:
-   `git pull --ff-only && bd worktree create .worktrees/<bead> --branch <bead>-<slug>`.
+   `git pull --ff-only && bd worktree create ../air.worktrees/<bead> --branch <bead>-<slug>`.
+   Keep every worktree there, beside the checkout and never in it: a session started in
+   the main checkout, like yours and the merge queue's, loads the `CLAUDE.md` and
+   `.claude/rules/` of any folder below it once it reads a file there (R21, air-tq7.33).
    Make its mailbox (`docs/mail.md`) and a scratch directory outside the repository
    (`mktemp -d -t impl-<bead>`). Claim the bead for its agent, so no later pick takes
    it again: `bd update <bead> --claim --actor impl-<bead>`. A shelved bead stays
@@ -61,7 +64,7 @@ agent checks each candidate before it lands (J5).
    doesn't move:
 
    ```sh
-   (cd .worktrees/<bead> && claude --bg -n impl-<bead> \
+   (cd ../air.worktrees/<bead> && claude --bg -n impl-<bead> \
      --permission-mode bypassPermissions --model <model> "<prompt>")
    ```
 
@@ -104,7 +107,7 @@ Bash tool keeps a `cd` that succeeds, and your session moves there.
 
 1. **When a handover arrives, start a reviewer at once,** from its own detached
    checkout of the branch's head:
-   `git worktree add --detach .worktrees/review-<bead> <branch>`. Start it as the
+   `git worktree add --detach ../air.worktrees/review-<bead> <branch>`. Start it as the
    background session `review-<bead>`, as in Dispatching. The prompt gives the bead
    id, the branch, the mailbox, the implementer's name, the checkout's path and a
    scratch directory, and tells it to read and follow `docs/briefs/reviewer.md`. Say
@@ -139,9 +142,10 @@ A feature's UI is built to a design the owner approved (R12).
 1. A `design` bead's agent builds its variants as a preview page of files, with
    `index.html` as the entry, to the rules in `docs/standards/ui.md`. It gives the
    build's command in the handover. The bead is reviewed and merged like any other.
-2. Once it lands, build the page from `master` in a detached checkout. Send the owner's
-   interactive session the directory's absolute path, the bead and a title. That
-   session reads every file and publishes the page as a private claude.ai page (R19).
+2. Once it lands, build the page from `master` in a detached checkout in
+   `../air.worktrees/`. Send the owner's interactive session the directory's absolute
+   path, the bead and a title. That session reads every file and publishes the page as
+   a private claude.ai page (R19).
    Note the link it sends back on the approval bead, and tell the owner in your next
    report that it waits for them.
 3. The owner answers in the page's comments. Their session sends you the comments, or

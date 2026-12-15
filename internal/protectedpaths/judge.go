@@ -83,7 +83,7 @@ func rulesFiles() []string {
 }
 
 // gates are how the paths of the files the checks and the deploys read begin: GNU make
-// reads GNUmakefile and makefile before Makefile, golangci-lint, gremlins and vite take
+// reads GNUmakefile and makefile before Makefile, golangci-lint, gremlins, vite and playwright take
 // their config in several formats, and BuildKit reads Dockerfile.dockerignore before
 // .dockerignore.
 func gates() []string {
@@ -101,12 +101,14 @@ func gates() []string {
 		"internal/lintconfig/",
 		// air-api.bwawan.com's image.
 		"Dockerfile", ".dockerignore",
-		// make -C ui check. vitest reads vitest.config before vite.config, oxlint skips
-		// what .eslintignore lists, and npm ci reads npm-shrinkwrap.json before
-		// package-lock.json.
+		// make -C ui check. vitest reads vitest.config before vite.config, playwright reads
+		// its config in several formats, the browser tests build the bake-off page with
+		// vite.preview.config, vite loads .env, .env.local and .env.<mode>, which set what
+		// the deployed page calls, oxlint skips what .eslintignore lists, and npm ci
+		// reads npm-shrinkwrap.json before package-lock.json.
 		"ui/GNUmakefile", "ui/Makefile", "ui/package.json", "ui/package-lock.json",
-		"ui/npm-shrinkwrap.json", "ui/.npmrc", "ui/vite.config", "ui/vitest.config",
-		"ui/.eslintignore",
+		"ui/npm-shrinkwrap.json", "ui/.npmrc", "ui/vite.", "ui/vitest.config",
+		"ui/playwright.config", "ui/.eslintignore", "ui/.env",
 		// make -C ui mutate: what Stryker mutates and how.
 		"ui/mutation/",
 		// npm in ui/ works in a folder above whose package.json makes ui/ a workspace, with

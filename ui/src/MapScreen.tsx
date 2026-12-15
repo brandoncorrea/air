@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { AirspaceDetails } from './AirspaceDetails.tsx'
 import { AirspaceMap } from './AirspaceMap.tsx'
@@ -6,20 +6,29 @@ import { askForAirspace, type AirspaceAnswer, type AirspaceFeature } from './air
 import './MapScreen.css'
 import { UnknownAirspace } from './UnknownAirspace.tsx'
 
-// TODO(air-ylh.10): ask air's API for the airspace in the map's view.
-const answerURL = '/fixtures/airspace.json'
+interface Props {
+  answerURL: string
+}
 
-export function MapScreen() {
+export function MapScreen({ answerURL }: Props) {
   const [answer, setAnswer] = useState<AirspaceAnswer>()
   const [drawn, setDrawn] = useState(false)
-  const markDrawn = useCallback(() => setDrawn(true), [])
   const [undrawable, setUndrawable] = useState(false)
-  const markUndrawable = useCallback(() => setUndrawable(true), [])
   const [tapped, setTapped] = useState<AirspaceFeature[]>([])
 
   useEffect(() => {
-    void askForAirspace(answerURL).then(setAnswer)
-  }, [])
+    let asked = true
+    void askForAirspace(answerURL).then((answered) => asked && setAnswer(answered))
+
+    // Nothing of an answer to an address no longer asked stays, or arrives late.
+    return () => {
+      asked = false
+      setAnswer(undefined)
+      setDrawn(false)
+      setUndrawable(false)
+      setTapped([])
+    }
+  }, [answerURL])
 
   const unknown = whyUnknown(answer, undrawable)
 
@@ -27,9 +36,9 @@ export function MapScreen() {
     <section className="map-screen" aria-label="Airspace map" aria-busy={!drawn && !undrawable}>
       {answer && (
         <AirspaceMap
-          features={answer.kind === 'airspace' ? answer.features : undefined}
-          onDrawn={markDrawn}
-          onUndrawable={markUndrawable}
+          features={answer.features}
+          onDrawn={setDrawn}
+          onUndrawable={setUndrawable}
           onTap={setTapped}
         />
       )}

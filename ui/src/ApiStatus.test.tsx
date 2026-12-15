@@ -48,8 +48,8 @@ test('only an air-api that is up gets the colour of one', async () => {
   const unconfigured = (await openStatus()).colour()
 
   expect(up).toBe('rgb(20, 108, 46)')
-  expect([unreachable, checking, unconfigured]).not.toContain(up)
-  expect(unreachable).not.toBe(checking)
+  expect(unreachable).toBe('rgb(176, 0, 32)')
+  expect([checking, unconfigured]).toEqual(['rgb(217, 217, 217)', 'rgb(217, 217, 217)'])
 })
 
 test.each(['/health', '/version'])(

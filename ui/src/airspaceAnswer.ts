@@ -29,7 +29,7 @@ export interface AirspaceFeature {
 
 export type AirspaceAnswer =
   | { kind: 'airspace'; features: AirspaceFeature[] }
-  | { kind: 'unknown'; reason: string; source?: string }
+  | { kind: 'unknown'; reason: string; source?: string; features?: undefined }
 
 const couldNotBeRead: AirspaceAnswer = { kind: 'unknown', reason: 'air’s answer could not be read' }
 

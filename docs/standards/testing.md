@@ -235,9 +235,14 @@ assert on what a person sees, not on its state.
   and a playwright test in `ui/e2e` is no cover for it. A timeout that is a hang means the
   test must fail fast: never raise the limit.
 - **Kill a survivor with a test.** One no test can kill, an equivalent mutant, you remove by
-  rewriting the code so it has none, or in a component mark with
-  `// Stryker disable next-line <Mutator>: <why>`, which the handover names. Code that
-  decides what the map tells about airspace, like `airspaceAnswer.ts`, never takes one:
-  there a survivor is always a missing test.
+  rewriting the code so it has none, or elsewhere in a component mark with
+  `// Stryker disable next-line <Mutator>: <why>`, never a range. `airspaceAnswer.ts`,
+  `MapScreen.tsx`, `AirspaceMap.tsx`, `UnknownAirspace.tsx`, `AirspaceDetails.tsx` and
+  `mapStyle.ts`, and any file they come to depend on for what they draw, like
+  `initialView.ts`, decide what the map tells about airspace and never take one: there a
+  survivor is always a missing test or code to rewrite.
+- **The handover lists every mutant Stryker marks Ignored,** with its file, line and
+  mutator, each applied by hand with the result. A directive hides every mutant of its
+  mutators on its line, so one that kills is a gate loosened.
 - **CSS and build settings** are not mutated by Stryker: `docs/standards/ui.md` says how a
   change to one is checked.

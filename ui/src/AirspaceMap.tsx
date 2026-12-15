@@ -17,8 +17,8 @@ const baseMap = { land, lakes, states }
 
 interface Props {
   features?: AirspaceFeature[]
-  onDrawn: () => void
-  onUndrawable: () => void
+  onDrawn: (drawn: boolean) => void
+  onUndrawable: (undrawable: boolean) => void
   onTap: (airspace: AirspaceFeature[]) => void
 }
 
@@ -26,12 +26,19 @@ export function AirspaceMap({ features, onDrawn, onUndrawable, onTap }: Props) {
   const container = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const map = createMap(container.current!, features)
-    if (!map) {
-      onUndrawable()
+    let map: Map
+    try {
+      map = new Map({
+        container: container.current!,
+        style: mapStyle(appLook, baseMap, features),
+        attributionControl: false,
+      })
+    } catch {
+      // No map in a browser that can't draw one, as one without WebGL 2.
+      onUndrawable(true)
       return undefined
     }
-    map.once('idle', onDrawn)
+    map.once('idle', () => onDrawn(true))
     if (features) {
       map.on('click', (event) => onTap(airspaceAt(map, event.point, features)))
     }
@@ -40,19 +47,6 @@ export function AirspaceMap({ features, onDrawn, onUndrawable, onTap }: Props) {
   }, [features, onDrawn, onUndrawable, onTap])
 
   return <div className="airspace-map" ref={container} />
-}
-
-// No map in a browser that can't draw one, as one without WebGL 2.
-function createMap(container: HTMLElement, features?: AirspaceFeature[]): Map | undefined {
-  try {
-    return new Map({
-      container,
-      style: mapStyle(appLook, baseMap, features),
-      attributionControl: false,
-    })
-  } catch {
-    return undefined
-  }
 }
 
 // The airspace drawn at a point, each once and in the answer's order. MapLibre finds an

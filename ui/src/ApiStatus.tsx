@@ -5,19 +5,21 @@ import './ApiStatus.css'
 const timeoutMs = 5000
 const recheckMs = 30_000
 
+// The state is what the stylesheet colours: only an air-api that is up or unreachable has one.
 interface Status {
-  state: 'checking' | 'up' | 'unreachable' | 'unconfigured'
+  state?: 'up' | 'unreachable'
   text: string
 }
 
-const checking: Status = { state: 'checking', text: 'air-api: checking…' }
+const checking: Status = { text: 'air-api: checking…' }
 const unreachable: Status = { state: 'unreachable', text: 'air-api unreachable' }
-const unconfigured: Status = { state: 'unconfigured', text: 'air-api not configured' }
+const unconfigured: Status = { text: 'air-api not configured' }
 
 export function ApiStatus() {
   const base = import.meta.env.VITE_AIR_API
   const [status, setStatus] = useState(base ? checking : unconfigured)
 
+  // Stryker disable next-line ArrayDeclaration: VITE_AIR_API is fixed when the app is built, so base never changes.
   useEffect(() => (base ? watchAir(base, setStatus) : undefined), [base])
 
   return (
@@ -60,6 +62,7 @@ async function askAir(base: string): Promise<Status> {
     getJSON(`${base}/version`),
   ])
   if (health.status !== 'up' || typeof version.commit !== 'string' || !version.commit) {
+    // Stryker disable next-line StringLiteral: the message reaches no one, as the catch above shows only "unreachable".
     throw new Error('air-api did not say it is up, and which version it is')
   }
 
@@ -73,6 +76,7 @@ async function getJSON(url: string) {
   setTimeout(() => abort.abort(), timeoutMs)
   const response = await fetch(url, { cache: 'no-store', signal: abort.signal })
   if (!response.ok) {
+    // Stryker disable next-line StringLiteral: the message reaches no one, as the catch above shows only "unreachable".
     throw new Error(`${url} answered ${response.status}`)
   }
 

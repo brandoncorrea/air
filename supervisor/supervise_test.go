@@ -32,8 +32,9 @@ type supervisor struct {
 	stopped  bool
 }
 
-// startSupervisor starts supervise.sh with remoteControl standing in for Remote Control.
-func startSupervisor(t *testing.T, remoteControl string) *supervisor {
+// startSupervisor starts supervise.sh with remoteControl standing in for Remote Control,
+// after prepare has set the fakes' state.
+func startSupervisor(t *testing.T, remoteControl string, prepare ...func(*testing.T, *fakes)) *supervisor {
 	t.Helper()
 	readScripts(t)
 	s := &supervisor{
@@ -41,6 +42,9 @@ func startSupervisor(t *testing.T, remoteControl string) *supervisor {
 		checkout: t.TempDir(),
 		settings: standInSettings(t),
 		exited:   make(chan error, 1),
+	}
+	for _, change := range prepare {
+		change(t, s.fakes)
 	}
 	env := append(s.env(t), "AIR_CHECKOUT="+s.checkout, "AIR_REMOTE_CONTROL="+remoteControl)
 	for key, value := range s.settings {
@@ -182,4 +186,68 @@ func TestSupervisePausesBeforeRestartingRemoteControl(t *testing.T) {
 	// checks pause too, so there may be more.
 	pauses := strings.Count(s.read(t, "sleep.calls"), "120\n")
 	require.LessOrEqual(t, runs, pauses+1)
+}
+
+// terminalServes makes the Remote Control stand-in refuse, as one does while a terminal one
+// serves the folder.
+func terminalServes(t *testing.T, f *fakes) { f.touch(t, "remote-control-served") }
+
+func TestSuperviseDoesNotLogARestartWhileATerminalRemoteControlServesTheCheckout(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control 60", terminalServes)
+
+	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 3 }, soon, tick)
+	assert.Equal(t, 1, strings.Count(s.log(t), "started remote control"))
+	assert.NotContains(t, s.log(t), "it exited")
+	assert.Equal(t, 1, strings.Count(s.log(t), "a terminal remote control serves the checkout; trying again every 120s"))
+	// Each start waits a minute to see whether it is refused again.
+	assert.Contains(t, s.read(t, "sleep.calls"), "60\n")
+}
+
+func TestSuperviseStartsRemoteControlOnceNoTerminalOneServesTheCheckout(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control 60", terminalServes)
+	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 2 }, soon, tick)
+
+	require.NoError(t, os.Remove(filepath.Join(s.state, "remote-control-served")))
+
+	require.Eventually(t, func() bool {
+		return strings.Contains(s.log(t), "): no terminal remote control serves the folder now")
+	}, soon, tick)
+	runs := len(s.remoteControlRuns(t))
+	// It runs for a minute: no run follows the one that started.
+	require.Never(t, func() bool { return len(s.remoteControlRuns(t)) > runs+1 }, 300*time.Millisecond, tick)
+}
+
+func TestSuperviseLogsTheStatusRemoteControlExitsWith(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "false")
+
+	require.Eventually(t, func() bool { return strings.Contains(s.log(t), "it exited with status 1") }, soon, tick)
+}
+
+func TestSuperviseStopsWaitingToSeeIfRemoteControlIsRefusedOnceItIsNot(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control", terminalServes)
+	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 2 }, soon, tick)
+	require.NoError(t, os.Remove(filepath.Join(s.state, "remote-control-served")))
+	require.Eventually(t, func() bool { return strings.Contains(s.log(t), "it exited with status 0") }, soon, tick)
+
+	waits := strings.Count(s.read(t, "sleep.calls"), "60\n")
+	runs := len(s.remoteControlRuns(t))
+	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= runs+3 }, soon, tick)
+
+	// One wait may have begun before the run that showed it was no longer refused.
+	require.LessOrEqual(t, strings.Count(s.read(t, "sleep.calls"), "60\n"), waits+1)
+}
+
+func TestSuperviseDoesNotLogAStartForARunThatFailsAfterARefusal(t *testing.T) {
+	t.Parallel()
+	s := startSupervisor(t, "remote-control", terminalServes)
+	require.Eventually(t, func() bool { return len(s.remoteControlRuns(t)) >= 2 }, soon, tick)
+	s.touch(t, "remote-control-fails")
+	require.NoError(t, os.Remove(filepath.Join(s.state, "remote-control-served")))
+
+	require.Eventually(t, func() bool { return strings.Contains(s.log(t), "it exited with status 1") }, soon, tick)
+	require.NotContains(t, s.log(t), "no terminal remote control serves the folder now")
 }

@@ -7,6 +7,7 @@ check:
 	npm run --silent test -- --reporter=agent
 	npm audit
 	npm run --silent build -- --logLevel warn
+	npm run --silent e2e -- --reporter=dot
 
 # Builds and runs the image to test what it serves, so it needs Docker (DECISIONS.md, R17).
 image-check:

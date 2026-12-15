@@ -1,0 +1,99 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "example-class-c",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-80.399, 41.8],
+            [-80.458, 41.906],
+            [-80.6, 41.95],
+            [-80.742, 41.906],
+            [-80.801, 41.8],
+            [-80.742, 41.694],
+            [-80.6, 41.65],
+            [-80.458, 41.694],
+            [-80.399, 41.8]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Example Class C",
+        "class": "C",
+        "floor": {
+          "value": 3700,
+          "unit": "ft",
+          "reference": "MSL"
+        },
+        "ceiling": {
+          "value": 5800,
+          "unit": "ft",
+          "reference": "MSL"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "example-restricted-area",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-80.4, 41.95],
+            [-80.2, 41.95],
+            [-80.2, 42.15],
+            [-80.4, 42.15],
+            [-80.4, 41.95]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "R-0001 Example Range",
+        "airspaceType": "restricted area",
+        "floor": {
+          "value": 500,
+          "unit": "ft",
+          "reference": "AGL"
+        },
+        "ceiling": {
+          "value": 12000,
+          "unit": "ft",
+          "reference": "MSL"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "example-moa",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-81.05, 41.45],
+            [-80.75, 41.45],
+            [-80.75, 41.65],
+            [-81.05, 41.65],
+            [-81.05, 41.45]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Example MOA",
+        "airspaceType": "MOA",
+        "floor": {
+          "value": 6000,
+          "unit": "ft",
+          "reference": "MSL"
+        },
+        "ceiling": {
+          "value": 17000,
+          "unit": "ft",
+          "reference": "MSL"
+        }
+      }
+    }
+  ]
+}

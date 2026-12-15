@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 
-import { App } from './App.tsx'
+import { ApiStatus } from './ApiStatus.tsx'
 
 const api = 'https://air-api.example.com'
 const commit = '4348e53701be90189deb3513e655b2d126aa6c5c'
@@ -22,7 +22,7 @@ beforeEach(() => {
 test('the app shows air-api up, with the version air-api says it is', async () => {
   stubAir(goodAnswers())
 
-  const screen = await openApp()
+  const screen = await openStatus()
 
   expect(screen.status()).toBe(`air-api up, version ${commit}`)
 })
@@ -31,7 +31,7 @@ test('a build without air-api’s address says so, and calls nothing', async () 
   vi.stubEnv('VITE_AIR_API', '')
   const fetch = stubAir(goodAnswers())
 
-  const screen = await openApp()
+  const screen = await openStatus()
 
   expect(screen.status()).toBe('air-api not configured')
   expect(fetch).not.toHaveBeenCalled()
@@ -39,13 +39,13 @@ test('a build without air-api’s address says so, and calls nothing', async () 
 
 test('only an air-api that is up gets the colour of one', async () => {
   stubAir(goodAnswers())
-  const up = (await openApp()).colour()
+  const up = (await openStatus()).colour()
   stubAir({})
-  const unreachable = (await openApp()).colour()
+  const unreachable = (await openStatus()).colour()
   stubAir({ ...goodAnswers(), [`${api}/health`]: never })
-  const checking = (await openApp()).colour()
+  const checking = (await openStatus()).colour()
   vi.stubEnv('VITE_AIR_API', '')
-  const unconfigured = (await openApp()).colour()
+  const unconfigured = (await openStatus()).colour()
 
   expect(up).toBe('rgb(20, 108, 46)')
   expect([unreachable, checking, unconfigured]).not.toContain(up)
@@ -58,7 +58,7 @@ test.each(['/health', '/version'])(
     const { [`${api}${path}`]: _, ...answers } = goodAnswers()
     stubAir(answers)
 
-    const screen = await openApp()
+    const screen = await openStatus()
 
     expect(screen.status()).toBe('air-api unreachable')
   },
@@ -73,14 +73,14 @@ test.each<[string, string, Answer]>([
 ])('an answer of %s from %s shows air-api unreachable', async (_, path, answer) => {
   stubAir({ ...goodAnswers(), [`${api}${path}`]: answer })
 
-  const screen = await openApp()
+  const screen = await openStatus()
 
   expect(screen.status()).toBe('air-api unreachable')
 })
 
 test('a call that gets no answer in 5 s shows air-api unreachable', async () => {
   stubAir({ ...goodAnswers(), [`${api}/health`]: never })
-  const screen = await openApp()
+  const screen = await openStatus()
 
   await elapse(4999)
   expect(screen.status()).toBe('air-api: checking…')
@@ -91,7 +91,7 @@ test('a call that gets no answer in 5 s shows air-api unreachable', async () => 
 
 test('an answer whose body stops coming for 5 s shows air-api unreachable', async () => {
   stubAir({ ...goodAnswers(), [`${api}/version`]: stalled })
-  const screen = await openApp()
+  const screen = await openStatus()
 
   await elapse(5000)
 
@@ -101,7 +101,7 @@ test('an answer whose body stops coming for 5 s shows air-api unreachable', asyn
 test('air-api that stops answering shows as unreachable at the next check, 30 s on', async () => {
   const answers = goodAnswers()
   stubAir(answers)
-  const screen = await openApp()
+  const screen = await openStatus()
 
   delete answers[`${api}/health`]
   await elapse(30_000)
@@ -112,7 +112,7 @@ test('air-api that stops answering shows as unreachable at the next check, 30 s 
 test('air-api that starts answering shows as up at the next check, 30 s on', async () => {
   const answers: Record<string, Answer> = {}
   stubAir(answers)
-  const screen = await openApp()
+  const screen = await openStatus()
 
   Object.assign(answers, goodAnswers())
   await elapse(30_000)
@@ -125,7 +125,7 @@ test.each<[string, Answer]>([
   ['during a check', never],
 ])('a screen closed %s stops calling air-api', async (_, health) => {
   const fetch = stubAir({ ...goodAnswers(), [`${api}/health`]: health })
-  const screen = await openApp()
+  const screen = await openStatus()
 
   await screen.close()
   fetch.mockClear()
@@ -137,7 +137,7 @@ test.each<[string, Answer]>([
 test('every call asks air-api itself, not the browser’s cache', async () => {
   const fetch = stubAir(goodAnswers())
 
-  await openApp()
+  await openStatus()
 
   expect(fetch.mock.calls.map(([, init]) => init?.cache)).toEqual(['no-store', 'no-store'])
 })
@@ -177,11 +177,11 @@ function stubAir(answers: Record<string, Answer>) {
   return fetch
 }
 
-async function openApp() {
+async function openStatus() {
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
-  await act(async () => root.render(<App />))
+  await act(async () => root.render(<ApiStatus />))
   await elapse(0)
   const close = () => act(async () => root.unmount())
   onTestFinished(async () => {

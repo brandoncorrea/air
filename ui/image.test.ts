@@ -1,10 +1,13 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { chromium } from '@playwright/test'
 import { resolveConfig } from 'vite'
 import { afterAll, beforeAll, expect, onTestFinished, test } from 'vitest'
+
+import { policyNginxSends } from './csp.ts'
 
 // Builds and runs the UI's image, so it needs Docker, and `make image-check` runs it
 // apart from `make check`.
@@ -39,6 +42,30 @@ test('the image serves the built page on 8080', async () => {
   expect(await page.text()).toContain('Sample data, not for navigation')
 })
 
+// Under nginx's own headers, as App Platform serves it: its CSP, and nosniff on the worker.
+test('the page draws the sample answer, with no error', async () => {
+  const browser = await chromium.launch({
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  })
+  onTestFinished(() => browser.close())
+  const page = await browser.newPage()
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    // air-api isn't called from here, and the browser logs each call that fails.
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
+      errors.push(message.text())
+    }
+  })
+  await page.route((url) => url.origin !== new URL(ui).origin, (route) => route.abort())
+
+  await page.goto(ui)
+  await page.locator('[aria-label="Airspace map"][aria-busy="false"]').waitFor()
+
+  expect(await page.getByRole('alert').allInnerTexts()).toEqual([])
+  expect(errors).toEqual([])
+}, 60_000)
+
 test('the build sees neither node_modules nor a test', async () => {
   const context = await filesTheBuildSees()
 
@@ -72,7 +99,7 @@ test.each<[string, number, () => Promise<Response>]>([
 
   expect(response.status).toBe(status)
   expect(securityHeadersOf(response)).toEqual({
-    'content-security-policy': policyIn(await readFile(join(root, 'nginx.conf'), 'utf8')),
+    'content-security-policy': await policyNginxSends(),
     'referrer-policy': 'no-referrer',
     'strict-transport-security': 'max-age=63072000; includeSubDomains',
     'x-content-type-options': 'nosniff',
@@ -95,7 +122,7 @@ test('a path under /assets/ that names no file is not kept', async () => {
   expect((await get('/assets/no-such-asset.js')).headers.get('cache-control')).toBeNull()
 })
 
-test.each(['.js', '.css'])(
+test.each(['.js', '.css', '.json'])(
   'a %s asset is sent compressed to a client that takes gzip',
   async (extension) => {
     const asset = await get(await assetEndingIn(extension), { 'accept-encoding': 'gzip' })
@@ -146,19 +173,22 @@ function securityHeadersOf(response: Response): Record<string, string | null> {
   return Object.fromEntries(names.map((name) => [name, response.headers.get(name)]))
 }
 
-function policyIn(nginxConf: string): string | undefined {
-  return nginxConf.match(/add_header Content-Security-Policy "([^"]*)" always;/)?.[1]
-}
-
+// An asset the page links, or one its scripts name, like the base map's files.
 async function assetEndingIn(extension: string): Promise<string> {
   const page = await (await get('/')).text()
-  const assets = [...page.matchAll(/"(\/assets\/[^"]+)"/g)].map(([, path]) => path!)
+  const scripts = assetsNamedIn(page).filter((path) => path.endsWith('.js'))
+  const code = await Promise.all(scripts.map(async (script) => (await get(script)).text()))
+  const assets = [page, ...code].flatMap(assetsNamedIn)
   const asset = assets.find((path) => path.endsWith(extension))
   if (!asset) {
-    throw new Error(`the page links no ${extension} asset`)
+    throw new Error(`the page names no ${extension} asset`)
   }
 
   return asset
+}
+
+function assetsNamedIn(text: string): string[] {
+  return [...text.matchAll(/["'`](\/assets\/[^"'`]+)["'`]/g)].map(([, path]) => path!)
 }
 
 async function etagOf(path: string): Promise<string> {

@@ -46,7 +46,9 @@ npm run dev
 ```
 
 It reaches air at `http://localhost:8080`; set the `AIR_URL` environment variable to use
-another. `make -C ui check` runs its checks, and needs the network for `npm audit`.
+another. `make -C ui check` runs its checks, and needs the network for `npm audit`. Its
+browser tests run in Playwright's Chromium: `npx playwright install chromium --only-shell`
+installs it.
 
 `docker build -t air-ui ui` builds the image App Platform deploys, from `ui/Dockerfile`,
 and `docker run --rm -p 8081:8080 air-ui` serves it at `http://localhost:8081`. Built

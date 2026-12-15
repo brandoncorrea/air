@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { build, resolveConfig } from 'vite'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 
+import { policyNginxSends } from './csp.ts'
+
 const root = import.meta.dirname
 let site: string
 
@@ -49,22 +51,18 @@ test('the CSP nginx sends allows only what the built page loads', async () => {
   const page = await readFile(join(site, 'index.html'), 'utf8')
   const inlineStyles = [...page.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(([, css]) => css!)
 
-  expect(policyIn(await readFile(join(root, 'nginx.conf'), 'utf8'))).toBe(
+  expect(await policyNginxSends()).toBe(
     [
       "default-src 'none'",
       "script-src 'self'",
       `style-src ${["'self'", ...inlineStyles.map(sourceHash)].join(' ')}`,
-      `connect-src ${new URL(air).origin}`,
+      `connect-src 'self' ${new URL(air).origin}`,
       "base-uri 'none'",
       "form-action 'none'",
       "frame-ancestors 'none'",
     ].join('; '),
   )
 })
-
-function policyIn(nginxConf: string): string | undefined {
-  return nginxConf.match(/add_header Content-Security-Policy "([^"]*)" always;/)?.[1]
-}
 
 // CSP3 hash-source: the base64 SHA-256 of the element's text, whitespace and all.
 function sourceHash(text: string): string {

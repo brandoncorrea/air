@@ -1,0 +1,10 @@
+.map-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.airspace-map {
+  position: absolute;
+  inset: 0;
+}

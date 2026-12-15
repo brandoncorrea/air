@@ -1,5 +1,6 @@
 node_modules/
 dist/
+test-results/
 # Not secrets: the address each build calls air at.
 !.env.development
 !.env.production

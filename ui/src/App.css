@@ -1,0 +1,21 @@
+/* One screen tall, so the sample-data warning above #root never scrolls away. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  margin: 0;
+}
+
+#root,
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.screen > h1 {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font: bold 1rem system-ui, sans-serif;
+}

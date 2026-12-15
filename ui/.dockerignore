@@ -9,6 +9,7 @@
 !vite.config.ts
 !.env.production
 !index.html
+!public/**
 !src/**
 **/*.test.*
 !nginx.conf

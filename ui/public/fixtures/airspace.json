@@ -94,6 +94,108 @@
           "reference": "MSL"
         }
       }
+    },
+    {
+      "type": "Feature",
+      "id": "example-class-c-surface-area",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-80.488, 41.8],
+            [-80.521, 41.859],
+            [-80.6, 41.883],
+            [-80.679, 41.859],
+            [-80.712, 41.8],
+            [-80.679, 41.741],
+            [-80.6, 41.717],
+            [-80.521, 41.741],
+            [-80.488, 41.8]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Example Class C surface area",
+        "class": "C",
+        "floor": {
+          "value": 0,
+          "unit": "ft",
+          "reference": "SFC"
+        },
+        "ceiling": {
+          "value": 5800,
+          "unit": "ft",
+          "reference": "MSL"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "example-class-d",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-80.061, 41.55],
+            [-80.087, 41.597],
+            [-80.15, 41.617],
+            [-80.213, 41.597],
+            [-80.239, 41.55],
+            [-80.213, 41.503],
+            [-80.15, 41.483],
+            [-80.087, 41.503],
+            [-80.061, 41.55]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Example Class D",
+        "class": "D",
+        "floor": {
+          "value": 0,
+          "unit": "ft",
+          "reference": "SFC"
+        },
+        "ceiling": {
+          "value": 3600,
+          "unit": "ft",
+          "reference": "MSL"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "example-stadium-tfr",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-80.283, 41.75],
+            [-80.303, 41.785],
+            [-80.35, 41.8],
+            [-80.397, 41.785],
+            [-80.417, 41.75],
+            [-80.397, 41.715],
+            [-80.35, 41.7],
+            [-80.303, 41.715],
+            [-80.283, 41.75]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Example stadium TFR",
+        "airspaceType": "TFR",
+        "floor": {
+          "value": 0,
+          "unit": "ft",
+          "reference": "SFC"
+        },
+        "ceiling": {
+          "value": 3000,
+          "unit": "ft",
+          "reference": "AGL"
+        }
+      }
     }
   ]
 }

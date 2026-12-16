@@ -7,7 +7,7 @@ import { test as base } from './app.ts'
 
 export { expect }
 
-export const variants = ['a', 'b', 'c'] as const
+export const variants = ['a'] as const
 export const baseMapFiles = ['land', 'lakes', 'states']
 type Letter = (typeof variants)[number]
 

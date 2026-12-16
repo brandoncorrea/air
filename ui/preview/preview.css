@@ -89,20 +89,3 @@ nav a {
   inset: 0;
 }
 
-#variant-b .unknown-airspace {
-  background: repeating-linear-gradient(-45deg, #b00020 0 0.75rem, #fff 0.75rem 1.5rem);
-}
-
-#variant-b .unknown-airspace > div {
-  border-top-width: 0.5rem;
-}
-
-#variant-c .unknown-airspace {
-  background: repeating-linear-gradient(-45deg, #141414 0 0.75rem, #4a0d14 0.75rem 1.5rem);
-}
-
-#variant-c .unknown-airspace > div {
-  border-color: #ff4d5e;
-  background: #141414;
-  color: #fff;
-}

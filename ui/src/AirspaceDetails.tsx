@@ -16,14 +16,10 @@ export function AirspaceDetails({ airspace, onClose }: Props) {
         {airspace.map(({ properties }, index) => (
           <li key={index}>
             <h2>{properties.name}</h2>
-            {properties.class && <p>Class {properties.class}</p>}
-            {properties.airspaceType && <p>{properties.airspaceType}</p>}
-            <dl>
-              <dt>Floor</dt>
-              <dd>{asGiven(properties.floor)}</dd>
-              <dt>Ceiling</dt>
-              <dd>{asGiven(properties.ceiling)}</dd>
-            </dl>
+            <p>{classAndType(properties)}</p>
+            <p>
+              {verticalLimit(properties.floor)} to {verticalLimit(properties.ceiling)}
+            </p>
           </li>
         ))}
       </ul>
@@ -31,7 +27,21 @@ export function AirspaceDetails({ airspace, onClose }: Props) {
   )
 }
 
-// Converts nothing and rounds nothing: air's value, unit and reference, as air gave them.
-function asGiven({ value, unit, reference }: VerticalLimit): string {
-  return `${value} ${unit} ${reference}`
+function classAndType({ class: airspaceClass, airspaceType }: AirspaceFeature['properties']): string {
+  return [airspaceClass && `Class ${airspaceClass}`, airspaceType].filter(Boolean).join(', ')
+}
+
+// The references measured from the ground, in which zero is the surface.
+const groundReferences = ['SFC', 'AGL']
+
+// Converts nothing and rounds nothing: air's value, unit and reference, as air gave them,
+// but for the surface, and a whole number's thousands separated.
+function verticalLimit({ value, unit, reference }: VerticalLimit): string {
+  if (value === 0 && groundReferences.includes(reference)) {
+    return 'Surface'
+  }
+  // Separating the thousands of any other number could round it.
+  const shown = Number.isInteger(value) ? value.toLocaleString('en-US') : String(value)
+
+  return `${shown} ${unit} ${reference}`
 }

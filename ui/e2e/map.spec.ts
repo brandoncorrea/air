@@ -1,5 +1,6 @@
 import { airspaceAnswer, classBShelf, problem, restrictedArea } from './answers.ts'
 import {
+  colourAt,
   expect,
   isCovered,
   pixelsAtCenter,
@@ -22,6 +23,46 @@ test('the map draws an airspace where it lies, and nothing elsewhere', async ({ 
   expect(await pixelsAtCenter(app.map)).not.toEqual(withoutAirspace.center)
   expect(await pixelsAtCorner(app.map)).toEqual(withoutAirspace.corner)
 })
+
+// Variant D, as the owner approved it (air-ylh.4), at places on the sample the app ships with.
+const land = rgb('#fafaf7')
+const classC = rgb('#7e22ce')
+const sampleColours: { where: string; at: [number, number]; colour: number[] }[] = [
+  { where: 'land', at: [-80.95, 41.8], colour: land },
+  { where: 'Lake Erie', at: [-80.6, 42.3], colour: rgb('#cfe0ef') },
+  { where: 'the stadium TFR', at: [-80.35, 41.75], colour: blend(rgb('#d62828'), 0.3, land) },
+  { where: 'the restricted area', at: [-80.3, 42.05], colour: blend(rgb('#d62828'), 0.3, land) },
+  { where: 'the Class C, round its surface', at: [-80.6, 41.68], colour: blend(classC, 0.2, land) },
+  {
+    where: 'the Class C surface area, over the Class C',
+    at: [-80.6, 41.8],
+    colour: blend(classC, 0.2, blend(classC, 0.2, land)),
+  },
+  { where: 'the Class D', at: [-80.15, 41.55], colour: blend(rgb('#3b82f6'), 0.2, land) },
+  { where: 'the MOA', at: [-80.9, 41.55], colour: blend(rgb('#d4a106'), 0.2, land) },
+]
+
+test('the sample the app ships with is drawn in D’s colours', async ({ app }) => {
+  await app.open()
+
+  for (const { where, at, colour } of sampleColours) {
+    const drawn = await colourAt(app.map, at)
+
+    // A shade apart, as the map rounds a blended colour.
+    const apart = Math.max(...drawn.map((value, index) => Math.abs(value - colour[index]!)))
+    const message = `${where}: drew ${drawn.join(', ')}, not ${colour.map(Math.round).join(', ')}`
+    expect.soft(apart, message).toBeLessThanOrEqual(2)
+  }
+})
+
+// A fill of the colour at the opacity, over the colour under it.
+function blend(colour: number[], opacity: number, under: number[]): number[] {
+  return colour.map((value, index) => opacity * value + (1 - opacity) * under[index]!)
+}
+
+function rgb(colour: string): number[] {
+  return [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16))
+}
 
 const baseMapFiles = ['land', 'lakes', 'states']
 
@@ -80,7 +121,7 @@ async function showsNoBaseMap(app: App, open: () => Promise<void>): Promise<bool
   return (await pixelsInside(app.map)).equals(shown)
 }
 
-test('tapping an airspace shows its name, class, floor and ceiling, as air gives them', async ({
+test('tapping an airspace shows its name, class, and floor to ceiling', async ({
   app,
 }) => {
   await app.open(airspaceAnswer(classBShelf()))
@@ -88,7 +129,7 @@ test('tapping an airspace shows its name, class, floor and ceiling, as air gives
   await app.tapMapCenter()
 
   await expect(app.airspaceDetails).toHaveText(
-    ['Example Class B shelf Class B Floor 4000 ft MSL Ceiling 10000 ft MSL'],
+    ['Example Class B shelf Class B 4,000 ft MSL to 10,000 ft MSL'],
     { useInnerText: true },
   )
 })
@@ -99,7 +140,7 @@ test('tapping an airspace with no class shows its airspace type', async ({ app }
   await app.tapMapCenter()
 
   await expect(app.airspaceDetails).toHaveText(
-    ['R-0001 Example Range restricted area Floor 500 ft AGL Ceiling 12000 ft MSL'],
+    ['R-0001 Example Range restricted area 500 ft AGL to 12,000 ft MSL'],
     { useInnerText: true },
   )
 })

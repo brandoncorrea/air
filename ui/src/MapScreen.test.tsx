@@ -150,7 +150,7 @@ test('a browser that can’t draw a map says so over it, and the screen is not b
   expect(screen.busy()).toBe('false')
 })
 
-test('tapping airspace lists each airspace there once, in the answer’s order, as air gave it', async () => {
+test('tapping airspace lists each airspace there once, in the answer’s order', async () => {
   const features = [shelf('First'), restrictedArea('Second'), shelf('Third')]
   answer(200, { type: 'FeatureCollection', features })
   state.drawnAt['10,20'] = [2, 0, 0]
@@ -158,23 +158,7 @@ test('tapping airspace lists each airspace there once, in the answer’s order, 
 
   await screen.tap(10, 20)
 
-  expect(screen.details()).toMatch(
-    /^Close.*First.*Class B.*Floor.*4000 ft MSL.*Ceiling.*10000 ft AGL.*Third/,
-  )
-  expect(screen.details()).not.toContain('Second')
-})
-
-test('an airspace with no class shows none, and one with no type shows none', async () => {
-  answer(200, { type: 'FeatureCollection', features: [shelf('Shelf'), restrictedArea('Range')] })
-  state.drawnAt['1,1'] = [1]
-  state.drawnAt['2,2'] = [0]
-  const screen = await open(<MapScreen answerURL={url} />)
-
-  await screen.tap(1, 1)
-  expect(screen.lines()).toEqual(['restricted area'])
-
-  await screen.tap(2, 2)
-  expect(screen.lines()).toEqual(['Class B'])
+  expect(screen.headings()).toEqual(['First', 'Third'])
 })
 
 test('closing the details, or tapping where there is no airspace, hides them', async () => {
@@ -261,15 +245,14 @@ test('while another address is asked, a cover for a map that could not be drawn 
 })
 
 test('the map is redrawn when the airspace changes, and gone when the screen is', async () => {
-  const [first, second] = [[shelf('First')], [shelf('Second')]]
-  const screen = await open(<AirspaceMap features={first} {...noop} />)
+  const screen = await open(<AirspaceMap features={[shelf('First')]} {...noop} />)
 
-  await screen.rerender(<AirspaceMap features={second} {...noop} />)
+  await screen.rerender(<AirspaceMap features={[shelf('Second')]} {...noop} />)
 
   expect(state.maps.map((map) => map.removed)).toEqual([true, false])
-  expect(state.maps.map((map) => dataOf(map, 'airspace'))).toEqual([
-    expect.objectContaining({ features: first }),
-    expect.objectContaining({ features: second }),
+  expect(state.maps.map((map) => JSON.stringify(dataOf(map, 'airspace')))).toEqual([
+    expect.stringContaining('"name":"First"'),
+    expect.stringContaining('"name":"Second"'),
   ])
 
   await screen.unmount()
@@ -337,8 +320,8 @@ async function open(element: ReactElement) {
     busy: () => container.querySelector('[aria-label="Airspace map"]')?.getAttribute('aria-busy'),
     alert: () => text('[role="alert"]'),
     details: () => text('[aria-label="Airspace details"]'),
-    lines: () =>
-      [...container.querySelectorAll('[aria-label="Airspace details"] p')].map((p) => p.textContent),
+    headings: () =>
+      [...container.querySelectorAll('[aria-label="Airspace details"] h2')].map((h) => h.textContent),
     draw: () => emit('idle'),
     tap: (x: number, y: number) => emit('click', { x, y }),
     close: () => act(async () => container.querySelector('button')!.click()),

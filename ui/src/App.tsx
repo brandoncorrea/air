@@ -12,6 +12,7 @@ export function App() {
       <ApiStatus />
       <main className="screen">
         <h1>Air</h1>
+        <p className="hint">Tap airspace for its floor and ceiling.</p>
         <MapScreen answerURL={answerURL} />
       </main>
     </>

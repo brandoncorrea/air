@@ -11,6 +11,12 @@ test('the app is headed by its name', async () => {
   expect(screen.querySelector('h1')?.textContent).toBe('Air')
 })
 
+test('under its name, the app says what tapping airspace shows', async () => {
+  const screen = await open()
+
+  expect(screen.querySelector('h1 + p')?.textContent).toBe('Tap airspace for its floor and ceiling.')
+})
+
 test('the app asks for the sample airspace it ships with', async () => {
   const fetch = vi.fn<typeof globalThis.fetch>(() => new Promise(() => {}))
 

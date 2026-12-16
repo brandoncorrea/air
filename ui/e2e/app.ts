@@ -1,3 +1,4 @@
+import { inflateSync } from 'node:zlib'
 import {
   test as base,
   expect,
@@ -6,6 +7,7 @@ import {
   type Page,
 } from '@playwright/test'
 
+import { initialView } from '../src/initialView.ts'
 import type { Answer } from './answers.ts'
 
 export { expect }
@@ -144,6 +146,51 @@ export async function pixelsOf(element: Locator): Promise<Buffer> {
   return attached('pixels of the element', element.screenshot())
 }
 
+// The colour drawn at a position on the map as it opens, as [red, green, blue].
+export async function colourAt(map: Locator, position: [number, number]): Promise<number[]> {
+  const { x, y } = pointOf(await boxOf(map), position)
+  const pixel = map.page().screenshot({ clip: { x, y, width: 1, height: 1 } })
+
+  return firstPixelOf(await attached(`pixel at ${position.join(', ')}`, pixel))
+}
+
+// Web Mercator, as MapLibre projects a position: the world 512 px wide at zoom 0, and the
+// map's view centred in its box.
+function pointOf(box: Box, position: [number, number]): { x: number; y: number } {
+  const worldWidth = 512 * 2 ** initialView.zoom
+  const across = (longitude: number) => ((longitude + 180) / 360) * worldWidth
+  const down = (latitude: number) => {
+    const mercator = Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360))
+    return ((1 - mercator / Math.PI) / 2) * worldWidth
+  }
+  const [longitude, latitude] = position
+  const [centreLongitude, centreLatitude] = initialView.center
+
+  return {
+    x: box.x + box.width / 2 + across(longitude) - across(centreLongitude),
+    y: box.y + box.height / 2 + down(latitude) - down(centreLatitude),
+  }
+}
+
+// A PNG's first pixel. Every PNG filter predicts zero for the first pixel of the first row,
+// so the bytes after that row's filter type are the pixel's own.
+function firstPixelOf(png: Buffer): number[] {
+  const data: Buffer[] = []
+  let header: Buffer | undefined
+  for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) {
+    const chunk = png.subarray(at + 8, at + 8 + png.readUInt32BE(at))
+    const type = png.toString('ascii', at + 4, at + 8)
+    if (type === 'IHDR') header = chunk
+    if (type === 'IDAT') data.push(chunk)
+  }
+  const [bitDepth, colourType] = [header?.[8], header?.[9]]
+  if (bitDepth !== 8 || (colourType !== 2 && colourType !== 6)) {
+    throw new Error('a screenshot that isn’t 8-bit RGB or RGBA')
+  }
+
+  return [...inflateSync(Buffer.concat(data)).subarray(1, 4)]
+}
+
 // Attached so that a failed test keeps what its pixel checks compared: a failed toEqual
 // prints only compressed bytes, and failure-report.ts prints what a test attached.
 async function attached(name: string, taking: Promise<Buffer>): Promise<Buffer> {
@@ -177,7 +224,14 @@ export function isInSight(element: Locator): Promise<boolean> {
   return isCovered(element, element)
 }
 
-export async function boxOf(element: Locator) {
+interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export async function boxOf(element: Locator): Promise<Box> {
   const box = await element.boundingBox()
   if (!box) {
     throw new Error('an element the test measures is not on the screen')

@@ -19,3 +19,9 @@ body {
   padding: 0.25rem 0.5rem;
   font: bold 1rem system-ui, sans-serif;
 }
+
+.screen > .hint {
+  margin: 0;
+  padding: 0 0.5rem 0.25rem;
+  font: 0.875rem system-ui, sans-serif;
+}

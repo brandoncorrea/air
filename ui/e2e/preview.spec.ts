@@ -4,24 +4,27 @@ import { baseMapFiles, expect, test, variants } from './preview.ts'
 
 test.use({ baseURL: process.env.PREVIEW_URL })
 
-test('with no #name, the first variant shows alone, and a variant’s link shows it in its place', async ({
+test('with no #name, the first variant shows alone, and each variant’s link shows it in its place', async ({
   preview,
 }) => {
   await preview.open()
-  expect(await preview.variantsShown()).toEqual(['a'])
+  expect(await preview.variantsShown()).toEqual([variants[0]])
 
-  const { link, sampleMap } = preview.variant('b')
-  await link.tap()
+  for (const letter of variants) {
+    const { link, sampleMap } = preview.variant(letter)
+    await link.tap()
 
-  await expect.poll(() => preview.variantsShown()).toEqual(['b'])
-  // A blank strip of a map would read as clear of airspace.
-  await expect.poll(() => isCovered(sampleMap, sampleMap.locator('canvas'))).toBe(true)
+    await expect.poll(() => preview.variantsShown()).toEqual([letter])
+    // A blank strip of a map would read as clear of airspace.
+    await expect.poll(() => isCovered(sampleMap, sampleMap.locator('canvas'))).toBe(true)
+  }
 })
 
 test('a variant’s #name opens the page on it alone', async ({ preview }) => {
-  await preview.open('#variant-c')
+  const last = variants.at(-1)!
+  await preview.open(`#variant-${last}`)
 
-  expect(await preview.variantsShown()).toEqual(['c'])
+  expect(await preview.variantsShown()).toEqual([last])
 })
 
 test('a map is busy until it has drawn', async ({ preview, page }) => {
@@ -39,7 +42,8 @@ test('a map is busy until it has drawn', async ({ preview, page }) => {
   await expect(sampleMap).toHaveAttribute('aria-busy', 'true')
   release()
 
-  await expect(sampleMap).toHaveAttribute('aria-busy', 'false')
+  // Software WebGL takes seconds to draw the first frame, more on a busy machine.
+  await expect(sampleMap).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 })
 })
 
 for (const outlines of baseMapFiles) {
@@ -98,21 +102,6 @@ for (const letter of variants) {
     await preview.emptyBaseMap()
     await preview.open(name)
     expect(await pixelsInside(unvouchedMap)).toEqual(shown)
-  })
-}
-
-for (const letter of ['b', 'c'] as const) {
-  test(`variant ${letter.toUpperCase()} draws airspace with a class in another colour from other airspace`, async ({
-    preview,
-  }) => {
-    const name = `#variant-${letter}`
-    const { sampleMap } = preview.variant(letter)
-    await preview.open(name, airspaceAnswer(classBShelf()))
-    const withClass = await pixelsAtCenter(sampleMap)
-
-    await preview.open(name, airspaceAnswer(restrictedArea()))
-
-    expect(await pixelsAtCenter(sampleMap)).not.toEqual(withClass)
   })
 }
 

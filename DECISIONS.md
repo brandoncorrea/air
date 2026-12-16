@@ -230,6 +230,12 @@ the limits. Where the service or the UI chooses what to serve first or how to sh
 it favours what drone operators need. The UI's map follows variant D until the owner
 revisits it.
 
+**R24. Until air-tq7.37 is fixed, the mayor stops an idle duplicate mayor itself.**
+Asked whether the mayor that the supervisor's record names may stop an idle duplicate
+`air-mayor` by its id, the owner chose "Yes, until fixed". The mayor stops only a
+duplicate that is idle and not named in the record, and says so in its next report.
+Every other session still waits for the owner. The ruling lapses when air-tq7.37 lands.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

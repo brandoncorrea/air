@@ -4,6 +4,8 @@
 set -eu
 # The mayor this supervisor started: its session id, and when, in seconds since the epoch.
 record=$AIR_SUPERVISOR_DIR/mayor
+# How long a resumed session may take to be listed with its pid, and how often to look.
+resume_wait=60 poll=10
 
 log() {
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"
@@ -20,10 +22,15 @@ list_sessions() {
   fi
 }
 
-# A session can be listed with no process, as one resumed from an unknown id is.
+# The sessions running under the mayor's name. A session can be listed with no process,
+# as one resumed from an unknown id is.
+running_mayors() {
+  printf '%s\n' "$sessions" | jq -r --arg name "$AIR_MAYOR_NAME" \
+    '[.[] | select(.name == $name and .pid != null) | .sessionId] | join(" ")'
+}
+
 mayor_is_running() {
-  printf '%s\n' "$sessions" | jq -e --arg name "$AIR_MAYOR_NAME" \
-    'any(.[]; .name == $name and .pid != null)' >/dev/null
+  [ -n "$(running_mayors)" ]
 }
 
 session_is_running() {
@@ -31,11 +38,33 @@ session_is_running() {
     'any(.[]; .sessionId == $session and .pid != null)' >/dev/null
 }
 
+# claude may list a session it has woken without its pid for some seconds after the
+# resume returns.
+wait_for_session() {
+  waited=0
+  while :; do
+    sessions=$(list_sessions)
+    if session_is_running || [ "$waited" -ge "$resume_wait" ]; then
+      return
+    fi
+    sleep "$poll"
+    waited=$((waited + poll))
+  done
+}
+
 has_run_a_day() {
   [ $(($(date +%s) - started)) -ge "$AIR_MAYOR_MAX_AGE_SECONDS" ]
 }
 
+# Lists the sessions again: the caller's listing may predate a stop, which would read as
+# the stopped mayor still running.
 start_mayor() {
+  sessions=$(list_sessions)
+  running=$(running_mayors)
+  if [ -n "$running" ]; then
+    log "did not start mayor $AIR_MAYOR_NAME: session $running is running under that name"
+    return
+  fi
   if ! output=$(cd "$AIR_CHECKOUT" && claude --bg -n "$AIR_MAYOR_NAME" \
     --permission-mode bypassPermissions ${AIR_MAYOR_MODEL:+--model "$AIR_MAYOR_MODEL"} \
     "$AIR_MAYOR_PROMPT"); then
@@ -72,13 +101,13 @@ resume_mayor() {
   else
     prompt= how="with no prompt"
   fi
-  if (cd "$AIR_CHECKOUT" && claude --resume "$session" --bg ${prompt:+"$prompt"}) >/dev/null; then
-    # Not in the if's condition, where a failed listing would read as a stopped mayor.
-    sessions=$(list_sessions)
-    if session_is_running; then
-      log "resumed mayor $AIR_MAYOR_NAME (session $session) $how: it had stopped"
-      return
-    fi
+  # The listing says whether it woke, not the exit status: a resume can fail and wake it.
+  (cd "$AIR_CHECKOUT" && claude --resume "$session" --bg ${prompt:+"$prompt"}) >/dev/null || :
+  # Not in an if's condition, where a failed listing would read as a stopped mayor.
+  wait_for_session
+  if session_is_running; then
+    log "resumed mayor $AIR_MAYOR_NAME (session $session) $how: it had stopped"
+    return
   fi
   log "could not resume mayor $AIR_MAYOR_NAME (session $session)"
   start_mayor "its last one could not be resumed"

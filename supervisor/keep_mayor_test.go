@@ -154,26 +154,100 @@ func TestKeepMayorStartsNoMayorWhenItCannotListTheSessionsAfterAResume(t *testin
 
 	require.Error(t, err)
 	require.Contains(t, log, "could not list the sessions")
+	require.NotContains(t, log, "could not resume", "it cannot tell whether the resume worked")
 	actions := k.actions(t)
 	require.Len(t, actions, 2, "the first start and the resume")
 	require.Equal(t, "--resume", actions[1].Args[0])
 }
 
-func TestKeepMayorStartsAFreshMayorWhenItsMayorCannotBeResumed(t *testing.T) {
+func TestKeepMayorStartsNoMayorWhenItCannotListTheSessionsAfterStoppingOne(t *testing.T) {
 	t.Parallel()
-
 	k := newKeeper(t)
+	k.aMayorAgesADay()
 	k.mustKeepMayor(t)
-	lost := k.sessions(t)[0]
-	k.setSessions(t) // claude no longer knows it, so resuming it starts nothing
+	k.touch(t, "agents-fail-after-stop")
+
+	log, err := k.keepMayor(t)
+
+	require.Error(t, err)
+	require.Contains(t, log, "could not list the sessions")
+	actions := k.actions(t)
+	require.Len(t, actions, 2, "the first start and the stop")
+	require.Equal(t, "stop", actions[1].Args[0])
+}
+
+func TestKeepMayorStartsNoMayorWhileOneRunsUnderItsName(t *testing.T) {
+	t.Parallel()
+	k := newKeeper(t)
+	owners := mayorTheOwnerStarted()
+	owners.ListingsWithoutPID = 1 // it comes up after the check first lists the sessions
+	k.setSessions(t, owners)
 
 	log := k.mustKeepMayor(t)
 
-	actions := k.actions(t)
-	require.Len(t, actions, 3)
-	require.Equal(t, startArgs(), actions[2].Args)
-	require.Contains(t, log, "could not resume mayor stand-in-mayor (session "+lost.SessionID+")")
-	require.Contains(t, log, "): its last one could not be resumed")
+	require.Empty(t, k.actions(t))
+	require.Contains(t, log,
+		"did not start mayor stand-in-mayor: session "+owners.SessionID+" is running under that name")
+}
+
+func TestKeepMayorStartsAFreshMayorWhenItsMayorCannotBeResumed(t *testing.T) {
+	t.Parallel()
+	for name, knobs := range map[string][]string{
+		"once the resume returns": nil,
+		"once the resume fails":   {"resume-fails"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			k := newKeeper(t)
+			k.mustKeepMayor(t)
+			lost := k.sessions(t)[0]
+			k.setSessions(t) // claude no longer knows it, so resuming it starts nothing
+			for _, knob := range knobs {
+				k.touch(t, knob)
+			}
+
+			log := k.mustKeepMayor(t)
+
+			actions := k.actions(t)
+			require.Len(t, actions, 3)
+			require.Equal(t, startArgs(), actions[2].Args)
+			require.Contains(t, log,
+				"could not resume mayor stand-in-mayor (session "+lost.SessionID+")")
+			require.Contains(t, log, "): its last one could not be resumed")
+			require.Equal(t, strings.Repeat("10\n", 6), k.read(t, "sleep.calls"),
+				"it waits a minute for the session to come up, looking every 10s")
+		})
+	}
+}
+
+func TestKeepMayorWaitsForTheMayorItResumesToComeUp(t *testing.T) {
+	t.Parallel()
+	k := newKeeper(t)
+	k.mustKeepMayor(t)
+	k.stopSessions(t)
+	late := k.sessions(t)[0]
+	late.ListingsWithoutPID = 1 // claude lists it once without its pid after the resume
+	k.setSessions(t, late)
+
+	log := k.mustKeepMayor(t)
+
+	require.Len(t, k.actions(t), 2, "the first start and the resume")
+	require.Contains(t, log, "resumed mayor stand-in-mayor (session "+late.SessionID+") ")
+	require.Equal(t, "10\n", k.read(t, "sleep.calls"), "it stops looking once it sees the pid")
+}
+
+func TestKeepMayorKeepsTheMayorItResumedWhenTheResumeFailsYetWakesIt(t *testing.T) {
+	t.Parallel()
+	k := newKeeper(t)
+	k.mustKeepMayor(t)
+	k.stopSessions(t)
+	woken := k.sessions(t)[0]
+	k.touch(t, "resume-fails")
+
+	log := k.mustKeepMayor(t)
+
+	require.Len(t, k.actions(t), 2, "the first start and the resume")
+	require.Contains(t, log, "resumed mayor stand-in-mayor (session "+woken.SessionID+") ")
 }
 
 func TestKeepMayorStartsAMayorWhenTheOneUnderItsNameHasNoProcess(t *testing.T) {
@@ -183,6 +257,18 @@ func TestKeepMayorStartsAMayorWhenTheOneUnderItsNameHasNoProcess(t *testing.T) {
 	blocked := mayorTheOwnerStarted()
 	blocked.PID = nil
 	k.setSessions(t, blocked)
+
+	k.mustKeepMayor(t)
+
+	require.Equal(t, []call{{Cwd: k.checkout, Args: startArgs()}}, k.actions(t))
+}
+
+func TestKeepMayorStartsAMayorWhileOnlySessionsUnderOtherNamesRun(t *testing.T) {
+	t.Parallel()
+	k := newKeeper(t)
+	implementer := mayorTheOwnerStarted()
+	implementer.Name = "impl-air-1"
+	k.setSessions(t, implementer)
 
 	k.mustKeepMayor(t)
 

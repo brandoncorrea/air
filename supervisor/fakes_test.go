@@ -30,6 +30,9 @@ type session struct {
 	Cwd       string `json:"cwd,omitempty"`
 	Status    string `json:"status,omitempty"`
 	Stopped   bool   `json:"stopped,omitempty"`
+	// ListingsWithoutPID is how many more times claude lists it without its pid, as it
+	// lists a session still coming up.
+	ListingsWithoutPID int `json:"listingsWithoutPid,omitempty"`
 }
 
 type call struct {

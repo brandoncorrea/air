@@ -18,10 +18,15 @@ agents)
     exit 1
   fi
   # A stopped session leaves the list unless --all asks for it; one resumed from an
-  # unknown id stays, with no pid.
+  # unknown id stays, with no pid. One still coming up is listed without its pid as many
+  # times as its listingsWithoutPid says.
   all=false
   [ "${3-}" != --all ] || all=true
-  jq --argjson all "$all" '[.[] | select($all or (.stopped | not)) | del(.stopped)]' "$sessions"
+  jq --argjson all "$all" '[.[] | select($all or (.stopped | not))
+    | if .listingsWithoutPid > 0 then .pid = null else . end
+    | del(.stopped, .listingsWithoutPid)]' "$sessions"
+  update --argjson all "$all" 'map(if ($all or (.stopped | not)) and .listingsWithoutPid > 0
+    then .listingsWithoutPid -= 1 else . end)'
   exit
   ;;
 stop)
@@ -30,6 +35,9 @@ stop)
     exit 1
   fi
   update --arg id "$2" 'map(if .id == $id then .stopped = true | .pid = null else . end)'
+  if [ -e "$FAKE_STATE/agents-fail-after-stop" ]; then
+    touch "$FAKE_STATE/agents-fails"
+  fi
   echo "stopped $2"
   exit
   ;;
@@ -65,6 +73,11 @@ if [ -n "$resume" ]; then
   fi
   if [ -e "$FAKE_STATE/agents-fail-after-resume" ]; then
     touch "$FAKE_STATE/agents-fails"
+  fi
+  # It fails having woken the session, as claude's resume can.
+  if [ -e "$FAKE_STATE/resume-fails" ]; then
+    echo "Error: the background service did not answer" >&2
+    exit 1
   fi
   echo "backgrounded · $id"
   exit

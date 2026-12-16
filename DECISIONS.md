@@ -216,6 +216,20 @@ locally, the owner chose "Yes, covered", and to keep the pulled image ("Keep it"
 Consequence: an agent may run the UI's tests in Playwright's image without asking, on
 R17's terms. An image pulled for such a test stays on disk for the next run.
 
+**R23. Air is tailored to drone operations, and shows everything.** In comments on the
+map-style bake-off, the owner: "I want this service tailored toward that" (drone
+operations), and: "Airspace over 400 ft still matters, because drones are allowed to
+climb 400 ft above structures when they encounter structures 400 ft out. Let the clients
+enforce those limits themselves. They get the entire payload. This service is just here
+to display and show people what's there. Preferably tailored toward drone operations."
+Of the bake-off's variants, the owner chose D, which colours airspace by kind the way
+drone maps do: "Go with D for now. We may iterate more on this later".
+Consequence: an answer carries every airspace that meets the query, whatever its floor.
+Neither air nor the UI filters by altitude or judges what a drone may do; clients apply
+the limits. Where the service or the UI chooses what to serve first or how to show it,
+it favours what drone operators need. The UI's map follows variant D until the owner
+revisits it.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

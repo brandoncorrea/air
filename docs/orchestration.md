@@ -111,8 +111,9 @@ Bash tool keeps a `cd` that succeeds, and your session moves there.
    `git worktree add --detach ../air.worktrees/review-<bead> <branch>`. Start it as the
    background session `review-<bead>`, as in Dispatching. The prompt gives the bead
    id, the branch, the mailbox, the implementer's name, the checkout's path and a
-   scratch directory, and tells it to read and follow `docs/briefs/reviewer.md`. Say
-   nothing about what you think of the change. Set the phase to `review`.
+   scratch directory (`mktemp -d -t review-<bead>`), and tells it to read and follow
+   `docs/briefs/reviewer.md`. Say nothing about what you think of the change. Set the
+   phase to `review`.
 2. **The two agents talk directly** (`docs/review-protocol.md`, `docs/mail.md`). Read
    every file you are copied on. Settle a question that is yours in
    `<time>-orchestrator-O<n>.md`, numbered per bead, and tell both agents. Say in it

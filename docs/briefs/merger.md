@@ -145,6 +145,16 @@ next on the `master` the last one made.
      `../air.worktrees/<bead>` and the reviewer's `../air.worktrees/review-<bead>` only
      once `git -C <path> status --short` prints nothing, and never with `--force`. Leave
      one that isn't clean, and report it.
+   - Remove the scratch directories the mayor made for the implementer and the
+     reviewer. List them with `find`, then `rm -rf` each path it prints:
+
+     ```sh
+     find "$TMPDIR" -maxdepth 1 -type d \( -name 'impl-<bead>.??????????' \
+       -o -name 'review-<bead>.??????????' \)
+     ```
+
+     The ten `?` are `mktemp`'s suffix: a `*` would also match a child bead's, like
+     `<bead>.1`.
    - Keep the branch's commits, which exist nowhere else:
      `git branch -m <branch> merged/<branch>`. Then back up the beads: `bd dolt push`
      (R11). If it fails, say so in your report; never push with `--force`.
@@ -172,4 +182,4 @@ give:
 - the `master` commit you checked on
 - the run's URL, result and time, or that none was needed
 - for a bead not landed, what failed and the failure file's name
-- the worktrees you removed, and any you left and why
+- the worktrees and scratch directories you removed, and any you left and why

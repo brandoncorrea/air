@@ -1,4 +1,22 @@
 #!/bin/sh
-# Stands in for sleep: logs how long it was asked for, and sleeps only a moment.
+# Stands in for sleep: logs how long it was asked for, and sleeps only a moment. Asked for a
+# minute, the supervisor's wait to see whether the Remote Control it has just started is
+# refused or fails, it first waits for that stand-in to exit or come up: the real one does one
+# or the other within the minute, and a busy Mac can take longer than a moment to start it.
 echo "$1" >>"$FAKE_STATE/sleep.calls"
+
+# Whether a process its parent started, other than this one, has neither exited nor come up.
+coming_up() {
+  for pid in $(pgrep -P "$PPID"); do
+    # Linux's pgrep lists this process too; macOS's leaves out its own ancestors.
+    [ "$pid" = $$ ] || grep -qx "$pid" "$FAKE_STATE/remote-control.up" 2>/dev/null || return 0
+  done
+  return 1
+}
+
+if [ "$1" = 60 ]; then
+  while coming_up; do
+    /bin/sleep 0.01
+  done
+fi
 exec /bin/sleep 0.05

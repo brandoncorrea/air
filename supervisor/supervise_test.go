@@ -17,9 +17,19 @@ import (
 )
 
 const (
-	soon = 5 * time.Second
-	tick = 20 * time.Millisecond
+	// soon bounds a wait for the supervisor to act. The longest, for five runs of Remote
+	// Control, took 42 s with the package's tests running at once, as a Mac's load rose
+	// from 53 to 98 (air-zdp).
+	soon = time.Minute
+	// exitTimeout is how long launchd waits after SIGTERM before it kills a job
+	// (air-tq7.11 D8).
+	exitTimeout = 20 * time.Second
+	tick        = 20 * time.Millisecond
 )
+
+// runningRemoteControl stands in for Remote Control that outlasts any wait, so one a stop
+// leaves behind is still running when a test looks for it.
+const runningRemoteControl = "remote-control 600"
 
 // supervisor is supervise.sh running against the fakes, under stand-in settings.
 type supervisor struct {
@@ -33,7 +43,7 @@ type supervisor struct {
 }
 
 // startSupervisor starts supervise.sh with remoteControl standing in for Remote Control,
-// after prepare has set the fakes' state.
+// offline unless prepare brings it online, after prepare has set the fakes' state.
 func startSupervisor(t *testing.T, remoteControl string, prepare ...func(*testing.T, *fakes)) *supervisor {
 	t.Helper()
 	readScripts(t)
@@ -43,6 +53,10 @@ func startSupervisor(t *testing.T, remoteControl string, prepare ...func(*testin
 		settings: standInSettings(t),
 		exited:   make(chan error, 1),
 	}
+	// Offline, each check of the mayor ends at once. A stop waits for the check in
+	// progress, and the first online starts the mayor in some 50 processes: a stop that
+	// came during one took 33 s on a busy Mac (air-zdp).
+	s.touch(t, "offline")
 	for _, change := range prepare {
 		change(t, s.fakes)
 	}
@@ -88,9 +102,9 @@ func (s *supervisor) stop(t *testing.T) {
 	select {
 	case err := <-s.exited:
 		t.Logf("the supervisor exited: %v", err)
-	case <-time.After(soon):
+	case <-time.After(exitTimeout):
 		require.NoError(t, s.cmd.Process.Kill())
-		t.Fatalf("the supervisor was still running %v after SIGTERM", soon)
+		t.Fatalf("the supervisor was still running %v after SIGTERM, when launchd would kill it", exitTimeout)
 	}
 }
 
@@ -106,7 +120,7 @@ func (s *supervisor) remoteControlRuns(t require.TestingT) []string {
 
 func TestSuperviseHoldsTheMacAwakeOnACPowerWhileItRuns(t *testing.T) {
 	t.Parallel()
-	s := startSupervisor(t, "remote-control 60")
+	s := startSupervisor(t, runningRemoteControl)
 
 	want := fmt.Sprintf("-s -w %d\n", s.cmd.Process.Pid)
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
@@ -114,9 +128,15 @@ func TestSuperviseHoldsTheMacAwakeOnACPowerWhileItRuns(t *testing.T) {
 	}, soon, tick)
 }
 
+// online lets the supervisor's checks reach the mayor.
+func online(t *testing.T, f *fakes) {
+	t.Helper()
+	require.NoError(t, os.Remove(filepath.Join(f.state, "offline")))
+}
+
 func TestSuperviseChecksTheMayorEveryTwoMinutes(t *testing.T) {
 	t.Parallel()
-	s := startSupervisor(t, "remote-control 60")
+	s := startSupervisor(t, runningRemoteControl, online)
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		require.GreaterOrEqual(c, strings.Count(s.read(c, "sleep.calls"), "\n"), 2)
@@ -144,7 +164,7 @@ func TestSuperviseRestartsRemoteControlInTheCheckoutAfterItExits(t *testing.T) {
 
 func TestSuperviseLeavesNothingRunningOnceStopped(t *testing.T) {
 	t.Parallel()
-	s := startSupervisor(t, "remote-control 60")
+	s := startSupervisor(t, runningRemoteControl)
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		require.Len(c, s.remoteControlRuns(c), 1)
 	}, soon, tick)
@@ -158,7 +178,7 @@ func TestSuperviseLeavesNothingRunningOnceStopped(t *testing.T) {
 
 func TestSuperviseKeepsCheckingTheMayorAfterACheckFails(t *testing.T) {
 	t.Parallel()
-	s := startSupervisor(t, "remote-control 60")
+	s := startSupervisor(t, runningRemoteControl, online)
 	s.touch(t, "agents-fails")
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
@@ -168,7 +188,7 @@ func TestSuperviseKeepsCheckingTheMayorAfterACheckFails(t *testing.T) {
 
 func TestSuperviseWritesRemoteControlsOutputToItsOwnLog(t *testing.T) {
 	t.Parallel()
-	s := startSupervisor(t, "remote-control 60")
+	s := startSupervisor(t, runningRemoteControl)
 	remoteControlLog := filepath.Join(s.settings["AIR_SUPERVISOR_DIR"], "remote-control.log")
 
 	require.Eventually(t, func() bool {
@@ -198,7 +218,7 @@ func terminalServes(t *testing.T, f *fakes) { f.touch(t, "remote-control-served"
 
 func TestSuperviseDoesNotLogARestartWhileATerminalRemoteControlServesTheCheckout(t *testing.T) {
 	t.Parallel()
-	s := startSupervisor(t, "remote-control 60", terminalServes)
+	s := startSupervisor(t, runningRemoteControl, terminalServes)
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		require.GreaterOrEqual(c, len(s.remoteControlRuns(c)), 3)
@@ -212,7 +232,7 @@ func TestSuperviseDoesNotLogARestartWhileATerminalRemoteControlServesTheCheckout
 
 func TestSuperviseStartsRemoteControlOnceNoTerminalOneServesTheCheckout(t *testing.T) {
 	t.Parallel()
-	s := startSupervisor(t, "remote-control 60", terminalServes)
+	s := startSupervisor(t, runningRemoteControl, terminalServes)
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		require.GreaterOrEqual(c, len(s.remoteControlRuns(c)), 2)
 	}, soon, tick)
@@ -223,7 +243,7 @@ func TestSuperviseStartsRemoteControlOnceNoTerminalOneServesTheCheckout(t *testi
 		require.Contains(c, s.log(c), "): no terminal remote control serves the folder now")
 	}, soon, tick)
 	runs := len(s.remoteControlRuns(t))
-	// It runs for a minute: no run follows the one that started.
+	// It runs on: no run follows the one that started.
 	// On the test's goroutine, as require.Never's condition runs elsewhere.
 	for end := time.Now().Add(300 * time.Millisecond); time.Now().Before(end); time.Sleep(tick) {
 		require.LessOrEqual(t, len(s.remoteControlRuns(t)), runs+1)

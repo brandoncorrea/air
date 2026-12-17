@@ -105,7 +105,7 @@ func TestKillingTheTestBinaryLeavesNothingItsSupervisorStartedRunning(t *testing
 // waits for its stdin to close.
 func hangWithASupervisor(t *testing.T) {
 	t.Helper()
-	s := startSupervisor(t, "remote-control 60")
+	s := startSupervisor(t, runningRemoteControl)
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		require.Len(c, s.remoteControlRuns(c), 1)
 	}, soon, tick)

@@ -3,7 +3,7 @@ import { basename, join } from 'node:path'
 import { expect, type Locator, type Page } from '@playwright/test'
 
 import type { Answer } from './answers.ts'
-import { test as base } from './app.ts'
+import { drawLimit, test as base } from './app.ts'
 
 export { expect }
 
@@ -88,10 +88,10 @@ export class Preview {
 
   private async untilDrawn() {
     const maps = this.page.getByRole('region', { name: /^Map of / })
-    await expect(maps.first()).toBeVisible()
+    // The page makes its maps only once it has fetched the sample answer.
+    await expect(maps.first()).toBeVisible({ timeout: drawLimit })
     for (const map of await maps.all()) {
-      // Software WebGL takes seconds to draw the first frame, more on a busy machine.
-      await expect(map).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 })
+      await expect(map).toHaveAttribute('aria-busy', 'false', { timeout: drawLimit })
     }
   }
 }

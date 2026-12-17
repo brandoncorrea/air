@@ -1,6 +1,7 @@
 import { airspaceAnswer, classBShelf, problem, restrictedArea } from './answers.ts'
 import {
   colourAt,
+  drawLimit,
   expect,
   isCovered,
   pixelsAtCenter,
@@ -130,7 +131,7 @@ test('tapping an airspace shows its name, class, and floor to ceiling', async ({
 
   await expect(app.airspaceDetails).toHaveText(
     ['Example Class B shelf Class B 4,000 ft MSL to 10,000 ft MSL'],
-    { useInnerText: true },
+    { useInnerText: true, timeout: drawLimit },
   )
 })
 
@@ -141,7 +142,7 @@ test('tapping an airspace with no class shows its airspace type', async ({ app }
 
   await expect(app.airspaceDetails).toHaveText(
     ['R-0001 Example Range restricted area 500 ft AGL to 12,000 ft MSL'],
-    { useInnerText: true },
+    { useInnerText: true, timeout: drawLimit },
   )
 })
 
@@ -152,10 +153,10 @@ test('tapping where airspaces overlap shows each of them, in the answer’s orde
 
   await app.tapMapCenter()
 
-  await expect(app.airspaceDetails.getByRole('heading')).toHaveText([
-    'R-0001 Example Range',
-    'Example Class B shelf',
-  ])
+  await expect(app.airspaceDetails.getByRole('heading')).toHaveText(
+    ['R-0001 Example Range', 'Example Class B shelf'],
+    { timeout: drawLimit },
+  )
 })
 
 test('tapping where there is no airspace puts the details away', async ({ app }) => {
@@ -164,7 +165,7 @@ test('tapping where there is no airspace puts the details away', async ({ app })
 
   await app.tapMapCorner()
 
-  await expect(app.detailsPanel).toHaveCount(0)
+  await expect(app.detailsPanel).toHaveCount(0, { timeout: drawLimit })
 })
 
 test('closing the details puts them away', async ({ app, page }) => {

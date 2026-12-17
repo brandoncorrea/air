@@ -1,5 +1,5 @@
 import { airspaceAnswer, classBShelf, restrictedArea } from './answers.ts'
-import { boxOf, isCovered, isInSight, pixelsAtCenter, pixelsInside } from './app.ts'
+import { boxOf, drawLimit, isCovered, isInSight, pixelsAtCenter, pixelsInside } from './app.ts'
 import { baseMapFiles, expect, test, variants } from './preview.ts'
 
 test.use({ baseURL: process.env.PREVIEW_URL })
@@ -15,8 +15,11 @@ test('with no #name, the first variant shows alone, and each variant’s link sh
     await link.tap()
 
     await expect.poll(() => preview.variantsShown()).toEqual([letter])
-    // A blank strip of a map would read as clear of airspace.
-    await expect.poll(() => isCovered(sampleMap, sampleMap.locator('canvas'))).toBe(true)
+    // A blank strip of a map would read as clear of airspace. MapLibre sizes its canvas as it
+    // draws, and draws a variant's maps again as the variant shows.
+    await expect
+      .poll(() => isCovered(sampleMap, sampleMap.locator('canvas')), { timeout: drawLimit })
+      .toBe(true)
   }
 })
 
@@ -39,11 +42,11 @@ test('a map is busy until it has drawn', async ({ preview, page }) => {
   const { sampleMap } = preview.variant('a')
 
   await page.goto('./')
-  await expect(sampleMap).toHaveAttribute('aria-busy', 'true')
+  // The page makes its maps only once it has fetched the sample answer.
+  await expect(sampleMap).toHaveAttribute('aria-busy', 'true', { timeout: drawLimit })
   release()
 
-  // Software WebGL takes seconds to draw the first frame, more on a busy machine.
-  await expect(sampleMap).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 })
+  await expect(sampleMap).toHaveAttribute('aria-busy', 'false', { timeout: drawLimit })
 })
 
 for (const outlines of baseMapFiles) {
@@ -118,7 +121,8 @@ test('the sample-data warning shows once, in sight above whichever variant shows
     await expect(section).toBeVisible()
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
 
-    await expect(preview.sampleDataWarning).toBeInViewport({ ratio: 1 })
+    // Playwright answers at the page's next frame.
+    await expect(preview.sampleDataWarning).toBeInViewport({ ratio: 1, timeout: drawLimit })
     expect(await isInSight(preview.sampleDataWarning)).toBe(true)
     const [warning, shown] = [await boxOf(preview.sampleDataWarning), await boxOf(section)]
     expect(warning.y + warning.height).toBeLessThanOrEqual(shown.y)

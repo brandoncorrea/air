@@ -14,6 +14,12 @@ export { expect }
 
 const answerURL = '/fixtures/airspace.json'
 
+// How long a wait may take on what a page draws: a map made and drawn, a map redrawn after a tap,
+// or the page's next frame. Software WebGL draws in seconds, but took up to 49 s beside 16 busy
+// loops and other projects' browser suites, and twice ran past a minute with those at their
+// heaviest (decisions/air-js5.md, D2, D4 to D6).
+export const drawLimit = 60_000
+
 export const test = base.extend<{ pageGuard: void; app: App }>({
   // Every test's page sends nothing off this machine, and the test fails on any error the
   // page reports. A load the CSP refuses is one: the page logs it, and MapLibre logs one
@@ -92,8 +98,7 @@ export class App {
 
   private async load() {
     await this.page.goto('/')
-    // Software WebGL takes seconds to draw the first frame, more on a busy machine.
-    await expect(this.map).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 })
+    await expect(this.map).toHaveAttribute('aria-busy', 'false', { timeout: drawLimit })
   }
 
   // Serves the named file of the base map's outlines, which Vite names for its
@@ -104,6 +109,7 @@ export class App {
     )
   }
 
+  // MapLibre redraws the map on each tap, so a wait for what a tap shows takes drawLimit.
   async tapMapCenter() {
     const map = await boxOf(this.map)
     await this.page.touchscreen.tap(map.x + map.width / 2, map.y + map.height / 2)

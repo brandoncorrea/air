@@ -25,6 +25,7 @@
     "src/failOnConsoleError.test.ts",
     "image.test.ts",
     "mutation/*.ts",
+    "playwright.config.test.ts",
     "preview.test.ts",
     "vite.config.ts",
     "vite.config.test.ts",

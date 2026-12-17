@@ -15,6 +15,14 @@ export default defineConfig({
   // keeps (decisions/air-9ru.md, D1).
   reporter: process.env.CI ? [['dot'], ['./failure-report.ts']] : 'dot',
   fullyParallel: true,
+  // On a Mac already busier than its cores, more browsers at once only draw each map more slowly:
+  // run in turn, Playwright's default of five took a test up to 32 s and two up to 12 s, in about
+  // the same time overall. GitHub's runner runs two (decisions/air-js5.md, D1).
+  workers: 2,
+  // A test opens the map up to three times, which took past Playwright's 30 s beside 16 busy loops.
+  // With other projects' browser suites beside them too, six tests ran out of these two minutes
+  // (decisions/air-js5.md, D3, D6).
+  timeout: 120_000,
   use: { baseURL: process.env.UI_URL },
   projects: [
     {

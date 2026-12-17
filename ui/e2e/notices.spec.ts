@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test'
 
 import { airspaceAnswer, classBShelf, problem } from './answers.ts'
-import { boxOf, expect, isInSight, test, type App } from './app.ts'
+import { boxOf, drawLimit, expect, isInSight, test, type App } from './app.ts'
 
 const screens: [string, (app: App) => Promise<void>][] = [
   ['the map', (app) => app.open(airspaceAnswer(classBShelf()))],
@@ -10,7 +10,7 @@ const screens: [string, (app: App) => Promise<void>][] = [
     async (app) => {
       await app.open(airspaceAnswer(classBShelf()))
       await app.tapMapCenter()
-      await expect(app.airspaceDetails).toHaveCount(1)
+      await expect(app.airspaceDetails).toHaveCount(1, { timeout: drawLimit })
     },
   ],
   ['airspace unknown', (app) => app.open(problem(503, 'Source stale', 'FAA NASR'))],
@@ -26,7 +26,8 @@ for (const [screen, open] of screens) {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
 
       for (const notice of [app.sampleDataWarning, app.apiStatus]) {
-        await expect(notice).toBeInViewport({ ratio: 1 })
+        // Playwright answers at the page's next frame.
+        await expect(notice).toBeInViewport({ ratio: 1, timeout: drawLimit })
         expect(await isInSight(notice)).toBe(true)
         const [above, map] = [await boxOf(notice), await boxOf(app.map)]
         expect(above.y + above.height).toBeLessThanOrEqual(map.y)

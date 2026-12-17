@@ -112,8 +112,8 @@ func (s *supervisor) log(t require.TestingT) string {
 	return s.read(t, "supervisor.log")
 }
 
-// remoteControlRuns are the lines the Remote Control stand-in logged, its directory and
-// pid, one for each time it started.
+// remoteControlRuns are the lines the Remote Control stand-in logged, its directory, its pid
+// and its parent's, one for each time it started.
 func (s *supervisor) remoteControlRuns(t require.TestingT) []string {
 	return slices.Collect(strings.Lines(s.read(t, "remote-control.runs")))
 }
@@ -205,11 +205,14 @@ func TestSupervisePausesBeforeRestartingRemoteControl(t *testing.T) {
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		require.GreaterOrEqual(c, len(s.remoteControlRuns(c)), 5)
 	}, soon, tick)
-	runs := len(s.remoteControlRuns(t))
-	// Read after the runs: a pause is logged before the restart it precedes. The mayor's
-	// checks pause too, so there may be more.
-	pauses := strings.Count(s.read(t, "sleep.calls"), "120\n")
-	require.LessOrEqual(t, runs, pauses+1)
+	runs := s.remoteControlRuns(t)
+	// Only the pauses of Remote Control's parent count. The mayor loop's are as long, and came
+	// often enough on a busy Mac to pass a supervisor that never paused here (air-hkh).
+	fields := strings.Fields(runs[0])
+	remoteControlKeeper := fields[len(fields)-1]
+	// Read after the runs: a pause is logged before the restart it precedes.
+	pauses := strings.Count(s.read(t, "sleep.calls."+remoteControlKeeper), "120\n")
+	require.LessOrEqual(t, len(runs), pauses+1)
 }
 
 // terminalServes makes the Remote Control stand-in refuse, as one does while a terminal one

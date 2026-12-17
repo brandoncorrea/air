@@ -4,6 +4,8 @@
 # refused or fails, it first waits for that stand-in to exit or come up: the real one does one
 # or the other within the minute, and a busy Mac can take longer than a moment to start it.
 echo "$1" >>"$FAKE_STATE/sleep.calls"
+# Under its parent's pid too, so a test can tell the supervisor's two loops' pauses apart.
+echo "$1" >>"$FAKE_STATE/sleep.calls.$PPID"
 
 # Whether a process its parent started, other than this one, has neither exited nor come up.
 coming_up() {

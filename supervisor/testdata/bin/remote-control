@@ -1,10 +1,10 @@
 #!/bin/sh
-# Stands in for claude remote-control: logs where it ran and its pid, prints a banner,
-# then runs for the seconds given, or exits at once. While the file "remote-control-served"
+# Stands in for claude remote-control: logs where it ran, its pid and its parent's, prints
+# a banner, then runs for the seconds given, or exits at once. While "remote-control-served"
 # is in the state directory, it refuses as the real one does when a terminal one serves the
 # folder: with a message and status 69. While "remote-control-fails" is there, it exits 1.
 # Otherwise it is up, and adds its pid to "remote-control.up" before it runs.
-echo "$PWD $$" >>"$FAKE_STATE/remote-control.runs"
+echo "$PWD $$ $PPID" >>"$FAKE_STATE/remote-control.runs"
 if [ -e "$FAKE_STATE/remote-control-served" ]; then
   echo "This folder is already served by a terminal claude remote-control on this device. Stop it first." >&2
   exit 69

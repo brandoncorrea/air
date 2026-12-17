@@ -4,6 +4,9 @@ import { createServer, resolveConfig } from 'vite'
 import { expect, onTestFinished, test, vi } from 'vitest'
 
 const root = import.meta.dirname
+// Starting a dev server and calling through it took up to 6 s on a busy Mac, past vitest's 5 s
+// (air-b6v).
+const devServerLimit = 60_000
 
 test('a call under /api/ reaches the air named by AIR_URL, without that prefix', async () => {
   const air = createHTTPServer((request, response) => response.end(`air got ${request.url}`))
@@ -13,7 +16,7 @@ test('a call under /api/ reaches the air named by AIR_URL, without that prefix',
   const response = await fetch(`${ui}/api/airspaces?bbox=1,2,3,4`)
 
   expect(await response.text()).toBe('air got /airspaces?bbox=1,2,3,4')
-})
+}, devServerLimit)
 
 test('a forwarded call names air as its host, not the UI', async () => {
   const air = createHTTPServer((request, response) => response.end(request.headers.host))
@@ -24,7 +27,7 @@ test('a forwarded call names air as its host, not the UI', async () => {
   const response = await fetch(`${ui}/api/airspaces`)
 
   expect(await response.text()).toBe(new URL(airURL).host)
-})
+}, devServerLimit)
 
 test('a path that only starts like /api stays with the UI', async () => {
   const air = createHTTPServer((_request, response) => response.end('air'))
@@ -34,7 +37,7 @@ test('a path that only starts like /api stays with the UI', async () => {
   const response = await fetch(`${ui}/apiary`)
 
   expect(await response.text()).not.toBe('air')
-})
+}, devServerLimit)
 
 test('without AIR_URL, calls go to air on this machine', async () => {
   stubAirURL('')

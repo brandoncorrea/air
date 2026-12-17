@@ -6,6 +6,9 @@ import { afterEach, expect, test } from 'vitest'
 
 import { strykerLeftovers } from './leftovers.ts'
 
+// Each test runs git two or three times: up to 5.9 s on a busy Mac, past vitest's 5 s (air-b6v).
+// vitest's timer can't interrupt a synchronous spawn: the limit only fails a test that ended late.
+const spawnLimit = 60_000
 const made: string[] = []
 
 afterEach(() => made.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })))
@@ -36,7 +39,7 @@ test.each([
   ['a file under a folder named lib', 'src/lib/node_modules_a.ts', 'stryNS_\n'],
 ])('%s is a leftover', (_, path, text) => {
   expect(strykerLeftovers(tree({ [path]: text }))).toEqual([path])
-})
+}, spawnLimit)
 
 test('ordinary code, other file types and what git ignores are not', () => {
   const ui = tree({
@@ -50,7 +53,7 @@ test('ordinary code, other file types and what git ignores are not', () => {
   })
 
   expect(strykerLeftovers(ui)).toEqual([])
-})
+}, spawnLimit)
 
 test('a tracked file that was deleted is not read', () => {
   const ui = tree({ 'src/a.ts': 'a\n' })
@@ -58,4 +61,4 @@ test('a tracked file that was deleted is not read', () => {
   rmSync(join(ui, 'src/a.ts'))
 
   expect(strykerLeftovers(ui)).toEqual([])
-})
+}, spawnLimit)

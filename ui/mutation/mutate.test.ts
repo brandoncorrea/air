@@ -6,6 +6,10 @@ import { afterAll, beforeEach, describe, expect, test } from 'vitest'
 
 const mutate = join(import.meta.dirname, 'mutate.ts')
 const allOfSrc = 'src/**/*.ts,src/**/*.tsx,!src/**/*.test.ts,!src/**/*.test.tsx,!src/**/*.spec.ts,!src/**/*.spec.tsx,!src/**/*.d.ts'
+// Each test and its setup run git, and the tests run mutate.ts in node, which runs git and the
+// stand-in: up to 37 s on a busy Mac (air-b6v). vitest's timer can't interrupt a synchronous
+// spawn: the limit only fails a test or hook that ended late.
+const spawnLimit = 60_000
 
 // A stand-in for Stryker that records its arguments, then does what STUB_* in its
 // environment says: leave a file changed, leave a setup file, write a report, exit.
@@ -43,7 +47,7 @@ beforeEach(() => {
   write('mutation/node_modules/.bin/stryker', stryker)
   chmodSync(join(repo, 'mutation/node_modules/.bin/stryker'), 0o755)
   base = commit('base')
-})
+}, spawnLimit)
 
 function git(...args: string[]): string {
   return execFileSync(
@@ -84,7 +88,7 @@ const strykerArgs = () =>
 
 test('it names its usage when given no base', () => {
   expect(run([])).toMatchObject({ status: 1, output: expect.stringContaining('usage') })
-})
+}, spawnLimit)
 
 test('it mutates the lines changed since the base, and passes Stryker’s success on', () => {
   write('src/answer.ts', 'ONE\ntwo\nTHREE\n')
@@ -100,7 +104,7 @@ test('it mutates the lines changed since the base, and passes Stryker’s succes
   expect(strykerArgs()).toBe(
     'run mutation/stryker.config.json --mutate src/answer.ts:1-1,src/answer.ts:3-3',
   )
-})
+}, spawnLimit)
 
 test.each([
   ['changed', () => write('src/answer.test.ts', 'a\nB\n')],
@@ -112,7 +116,7 @@ test.each([
 
   expect(run([base]).status).toBe(0)
   expect(strykerArgs()).toBe(`run mutation/stryker.config.json --mutate ${allOfSrc}`)
-})
+}, spawnLimit)
 
 test.each(['café.ts', 'my answer.ts'])('a new source file named %s is mutated', (name) => {
   write(`src/${name}`, 'one\ntwo\n')
@@ -120,7 +124,7 @@ test.each(['café.ts', 'my answer.ts'])('a new source file named %s is mutated',
 
   expect(run([base]).status).toBe(0)
   expect(strykerArgs()).toBe(`run mutation/stryker.config.json --mutate src/${name}:1-2`)
-})
+}, spawnLimit)
 
 test('a source file git quotes the name of fails the run, rather than going unmutated', () => {
   write('src/tab\there.ts', 'one\n')
@@ -131,7 +135,7 @@ test('a source file git quotes the name of fails the run, rather than going unmu
   expect(status).toBe(1)
   expect(output).toContain('can’t pass on a path git quotes')
   expect(strykerArgs()).toBeUndefined()
-})
+}, spawnLimit)
 
 test('a source file with a comma in its name fails the run beside any other change', () => {
   write('src/a,b.ts', 'one\n')
@@ -143,7 +147,7 @@ test('a source file with a comma in its name fails the run beside any other chan
   expect(status).toBe(1)
   expect(output).toContain('src/a,b.ts')
   expect(strykerArgs()).toBeUndefined()
-})
+}, spawnLimit)
 
 test('a deleted spec has all of src mutated', () => {
   write('src/answer.spec.ts', 'a\n')
@@ -153,12 +157,12 @@ test('a deleted spec has all of src mutated', () => {
 
   expect(run([withSpec]).status).toBe(0)
   expect(strykerArgs()).toBe(`run mutation/stryker.config.json --mutate ${allOfSrc}`)
-})
+}, spawnLimit)
 
 test('--all mutates all of src', () => {
   expect(run(['--all']).status).toBe(0)
   expect(strykerArgs()).toBe(`run mutation/stryker.config.json --mutate ${allOfSrc}`)
-})
+}, spawnLimit)
 
 test('nothing changed in src since the base is nothing to mutate, and runs no Stryker', () => {
   write('vite.config.ts', 'other\n')
@@ -169,7 +173,7 @@ test('nothing changed in src since the base is nothing to mutate, and runs no St
   expect(status).toBe(0)
   expect(output).toContain('so nothing to mutate')
   expect(strykerArgs()).toBeUndefined()
-})
+}, spawnLimit)
 
 test.each([
   ['a changed source file', () => write('src/answer.ts', 'changed\n')],
@@ -184,7 +188,7 @@ test.each([
   expect(output).toContain('uncommitted changes')
   expect(output).toContain('git checkout -- .')
   expect(strykerArgs()).toBeUndefined()
-})
+}, spawnLimit)
 
 test.each([
   ['src', 'src/answer.ts'],
@@ -194,19 +198,19 @@ test.each([
 
   expect(status).toBe(1)
   expect(output).toContain('left ui/ changed')
-})
+}, spawnLimit)
 
 test('it removes the setup files Stryker leaves, and succeeds', () => {
   expect(run(['--all'], { STUB_SETUP: '1' }).status).toBe(0)
   expect(existsSync(join(repo, 'stryker-setup-12.js'))).toBe(false)
-})
+}, spawnLimit)
 
 test.each([
   ['its exit status', { STUB_STATUS: '3' }, 3],
   ['a signal that kills it', { STUB_STATUS: 'signal' }, 1],
 ])('it fails with %s', (_, env, status) => {
   expect(run(['--all'], env).status).toBe(status)
-})
+}, spawnLimit)
 
 test.each(['Timeout', 'RuntimeError', 'CompileError'])('a %s mutant fails the run', (status) => {
   const report = { files: { 'src/answer.ts': { mutants: [mutant(status), mutant('Killed')] } } }
@@ -215,7 +219,7 @@ test.each(['Timeout', 'RuntimeError', 'CompileError'])('a %s mutant fails the ru
 
   expect(exit).toBe(1)
   expect(output).toContain(`src/answer.ts:7 StringLiteral: ${status}`)
-})
+}, spawnLimit)
 
 // vitest's messages when it fails a test or hook for running out of time.
 test.each([
@@ -228,14 +232,14 @@ test.each([
 
   expect(status).toBe(1)
   expect(output).toContain('src/answer.ts:7 StringLiteral: Killed by a vitest timeout')
-})
+}, spawnLimit)
 
 test('mutants with a verdict pass', () => {
   const killedByAnAssertion = mutant('Killed', "expected 'Test timed out in 5000ms' to be 'answered'")
   const report = { files: { 'src/answer.ts': { mutants: [killedByAnAssertion, mutant('Killed'), mutant('Survived')] } } }
 
   expect(run(['--all'], { STUB_REPORT: JSON.stringify(report) }).status).toBe(0)
-})
+}, spawnLimit)
 
 describe('with git configured to diff otherwise', () => {
   const hostile =
@@ -247,7 +251,7 @@ describe('with git configured to diff otherwise', () => {
 
     expect(run([base], {}, hostile).status).toBe(0)
     expect(strykerArgs()).toBe('run mutation/stryker.config.json --mutate src/answer.ts:2-2')
-  })
+  }, spawnLimit)
 
   test('a deleted test is still found', () => {
     rmSync(join(repo, 'src/answer.test.ts'))
@@ -255,7 +259,7 @@ describe('with git configured to diff otherwise', () => {
 
     expect(run([base], {}, hostile).status).toBe(0)
     expect(strykerArgs()).toBe(`run mutation/stryker.config.json --mutate ${allOfSrc}`)
-  })
+  }, spawnLimit)
 })
 
 test('a run that wrote no report fails, whatever an earlier one left', () => {
@@ -263,7 +267,7 @@ test('a run that wrote no report fails, whatever an earlier one left', () => {
   write('mutation/node_modules/.bin/stryker', '#!/bin/sh\nexit 0\n')
 
   expect(run(['--all']).status).toBe(1)
-})
+}, spawnLimit)
 
 function mutant(status: string, statusReason?: string) {
   return { status, statusReason, mutatorName: 'StringLiteral', location: { start: { line: 7 } } }

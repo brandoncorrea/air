@@ -10,6 +10,7 @@ const root = import.meta.dirname
 const maxFileBytes = 100 * 1024
 let site: string
 
+// A vite build, which took up to 11 s on a busy Mac, past vitest's 10 s for a hook (air-b6v).
 beforeAll(async () => {
   site = await mkdtemp(join(tmpdir(), 'air-bake-off-'))
   await build({
@@ -17,7 +18,7 @@ beforeAll(async () => {
     logLevel: 'silent',
     build: { outDir: site, emptyOutDir: true },
   })
-})
+}, 60_000)
 
 afterAll(() => rm(site, { recursive: true, force: true }))
 

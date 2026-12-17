@@ -10,6 +10,7 @@ import { policyNginxSends } from './csp.ts'
 const root = import.meta.dirname
 let site: string
 
+// A vite build, which took past vitest's 10 s for a hook on a busy Mac (air-b6v).
 beforeAll(async () => {
   site = await mkdtemp(join(tmpdir(), 'air-ui-'))
   // Vitest sets NODE_ENV=test, which Vite would bundle React's development code for.
@@ -19,7 +20,7 @@ beforeAll(async () => {
   } finally {
     vi.unstubAllEnvs()
   }
-})
+}, 60_000)
 
 afterAll(() => rm(site, { recursive: true, force: true }))
 

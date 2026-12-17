@@ -9,7 +9,8 @@ const ui = join(import.meta.dirname, '..')
 
 // Stryker runs every test it selects for a static mutant, on several runners at once. Tests
 // outside src import none of it, so can kill none of its mutants, and their builds and spawns
-// slowed such a run past its time limit on a busy machine.
+// slowed such a run past its time limit on a busy machine. Listing them took up to 4.2 s on a
+// busy Mac, close to vitest's 5 s (air-b6v).
 test('the tests Stryker runs are src’s alone', async () => {
   const { vitest } = JSON.parse(readFileSync(join(import.meta.dirname, 'stryker.config.json'), 'utf8'))
 
@@ -17,7 +18,7 @@ test('the tests Stryker runs are src’s alone', async () => {
 
   expect(listed).toContain('src/App.test.tsx')
   expect(listed.filter((file) => !file.startsWith('src/'))).toEqual([])
-})
+}, 60_000)
 
 // On a busy machine vitest would fail a slow test before Stryker's time limit ends the run,
 // and Stryker would count a kill that no assertion made.

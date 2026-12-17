@@ -1,21 +1,36 @@
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { expect, test } from 'vitest'
+import { createVitest } from 'vitest/node'
+
+import config from './vitest.config.ts'
 
 const ui = join(import.meta.dirname, '..')
 
-// Stryker's dry run runs every test file its vitest config selects, and image.test.ts
-// needs Docker (`make image-check` runs it).
-test('the tests Stryker runs leave out image.test.ts, and keep the rest', () => {
+// Stryker runs every test it selects for a static mutant, on several runners at once. Tests
+// outside src import none of it, so can kill none of its mutants, and their builds and spawns
+// slowed such a run past its time limit on a busy machine.
+test('the tests Stryker runs are src’s alone', async () => {
   const { vitest } = JSON.parse(readFileSync(join(import.meta.dirname, 'stryker.config.json'), 'utf8'))
 
-  const listed = execFileSync('npx', ['vitest', 'list', '--filesOnly', '--config', vitest.configFile], {
-    cwd: ui,
-    encoding: 'utf8',
-  })
+  const listed = await testFiles(vitest.configFile)
 
-  expect(listed).not.toContain('image.test.ts')
   expect(listed).toContain('src/App.test.tsx')
-  expect(listed).not.toContain('e2e/')
+  expect(listed.filter((file) => !file.startsWith('src/'))).toEqual([])
 })
+
+// On a busy machine vitest would fail a slow test before Stryker's time limit ends the run,
+// and Stryker would count a kill that no assertion made.
+test('vitest puts no time limit on the tests and hooks Stryker runs', () => {
+  expect(config.test).toMatchObject({ testTimeout: 0, hookTimeout: 0 })
+})
+
+// The test files a vitest config selects, as `vitest list --filesOnly` prints them.
+async function testFiles(configFile: string): Promise<string[]> {
+  const vitest = await createVitest('test', { root: ui, config: configFile, watch: false })
+  try {
+    return (await vitest.globTestSpecifications()).map(({ moduleId }) => relative(ui, moduleId))
+  } finally {
+    await vitest.close()
+  }
+}

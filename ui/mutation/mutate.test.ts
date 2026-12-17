@@ -217,8 +217,22 @@ test.each(['Timeout', 'RuntimeError', 'CompileError'])('a %s mutant fails the ru
   expect(output).toContain(`src/answer.ts:7 StringLiteral: ${status}`)
 })
 
+// vitest's messages when it fails a test or hook for running out of time.
+test.each([
+  ['test', 'Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".'],
+  ['hook', 'Hook timed out in 10000ms.\nIf this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".'],
+])('a mutant killed only by a %s running out of time fails the run', (_, reason) => {
+  const report = { files: { 'src/answer.ts': { mutants: [mutant('Killed', reason), mutant('Killed')] } } }
+
+  const { status, output } = run(['--all'], { STUB_REPORT: JSON.stringify(report) })
+
+  expect(status).toBe(1)
+  expect(output).toContain('src/answer.ts:7 StringLiteral: Killed by a vitest timeout')
+})
+
 test('mutants with a verdict pass', () => {
-  const report = { files: { 'src/answer.ts': { mutants: [mutant('Killed'), mutant('Survived')] } } }
+  const killedByAnAssertion = mutant('Killed', "expected 'Test timed out in 5000ms' to be 'answered'")
+  const report = { files: { 'src/answer.ts': { mutants: [killedByAnAssertion, mutant('Killed'), mutant('Survived')] } } }
 
   expect(run(['--all'], { STUB_REPORT: JSON.stringify(report) }).status).toBe(0)
 })
@@ -251,6 +265,6 @@ test('a run that wrote no report fails, whatever an earlier one left', () => {
   expect(run(['--all']).status).toBe(1)
 })
 
-function mutant(status: string) {
-  return { status, mutatorName: 'StringLiteral', location: { start: { line: 7 } } }
+function mutant(status: string, statusReason?: string) {
+  return { status, statusReason, mutatorName: 'StringLiteral', location: { start: { line: 7 } } }
 }

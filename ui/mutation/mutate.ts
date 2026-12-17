@@ -19,6 +19,8 @@ const allOfSrc = [
 const reportPath = 'node_modules/.stryker-report.json'
 // Mutants Stryker reached no verdict on: no verdict is unknown, as in Go's run.
 const noVerdict = ['Timeout', 'RuntimeError', 'CompileError']
+// A kill by vitest failing a test or hook for its time, as a busy machine can, is no verdict.
+const vitestTimeout = /^(?:Test|Hook) timed out in \d+ms/
 
 function git(...args: string[]): string {
   return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
@@ -52,14 +54,19 @@ function withoutVerdict(): string[] {
   )
 
   return Object.entries(report.files).flatMap(([file, { mutants }]) =>
-    mutants
-      .filter(({ status }) => noVerdict.includes(status))
-      .map(({ status, mutatorName, location }) => `${file}:${location.start.line} ${mutatorName}: ${status}`),
+    mutants.flatMap(({ status, statusReason, mutatorName, location }) => {
+      const at = `${file}:${location.start.line} ${mutatorName}`
+      if (noVerdict.includes(status)) return [`${at}: ${status}`]
+      if (vitestTimeout.test(statusReason ?? '')) return [`${at}: ${status} by a vitest timeout`]
+
+      return []
+    }),
   )
 }
 
 interface Mutant {
   status: string
+  statusReason?: string
   mutatorName: string
   location: { start: { line: number } }
 }

@@ -233,9 +233,13 @@ assert on what a person sees, not on its state.
   clean `ui/` and fails if it isn't clean afterwards; `make -C ui check` fails if anything
   outside `ui/mutation/` holds its instrumentation.
 - **A mutant that survives, that no unit test runs, or that gets no verdict** (a timeout,
-  a runtime error, a compile error) fails the run. A survivor is a missing test, as in Go,
-  and a playwright test in `ui/e2e` is no cover for it. A timeout that is a hang means the
-  test must fail fast: never raise the limit.
+  a runtime error, a compile error, or a kill by vitest failing a test or hook for its
+  time) fails the run. A survivor is a missing test, as in Go. Stryker runs only `src`'s
+  tests, so one elsewhere, like a playwright test in `ui/e2e`, is no cover for it. A
+  timeout that is a hang means the test must fail fast: never raise the limit. A mutant's
+  time limit is never under two minutes (`timeoutMS`), so a quick dry run doesn't set one
+  that runners sharing a busy machine miss, and vitest puts none of its own on the tests
+  Stryker runs.
 - **Kill a survivor with a test.** One no test can kill, an equivalent mutant, you remove by
   rewriting the code so it has none, or elsewhere in a component mark with
   `// Stryker disable next-line <Mutator>: <why>`, never a range. `airspaceAnswer.ts`,

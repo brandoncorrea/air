@@ -257,6 +257,16 @@ vague work, which here includes anything a Safety Rule covers. Xhigh is only for
 high has already fallen short, and max is never for coding. Sonnet, Haiku and medium
 effort are for none of it. The table is in `docs/orchestration.md`, Model and Effort.
 
+### 2026-12-22 — The orchestrator starts cloud sessions
+
+**R27. The orchestrator may start cloud sessions itself.** After saying the same for two
+of their other projects, the owner said: "Also start air cloud agents".
+Consequence: the orchestrator gives beads to cloud sessions and judges when one has
+finished, where R25 left both to the owner. The rest of R25 stands. This restarts only
+cloud sessions: the factory on the Mac, which the owner stopped on 2026-12-17, stays
+stopped until they say so, and R8 still holds the airspace beads back
+(`docs/orchestration.md`, Cloud Sessions).
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

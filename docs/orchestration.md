@@ -124,14 +124,21 @@ Coding Agent Index v2.1 (coding) and Intelligence Index v5.1 (general).
 
 ## Cloud Sessions
 
-The owner may give an implementation bead to a Claude Code cloud session (R25). It
-works alone, as far as its handover. The rest happens here.
+The owner or the orchestrator may give an implementation bead to a Claude Code cloud
+session (R25, R27). It works alone, as far as its handover. The rest happens here.
 
 1. **Before it starts,** claim the bead so no agent here takes it too, and push the
    beads, which the session reads from GitHub:
    `bd update <bead> --claim --actor cloud-<bead>`,
    `bd set-state <bead> phase=implementing --reason "cloud session"`, `bd dolt push`.
-2. **When the owner says it has finished,** give its branch a worktree:
+2. **To start one yourself,** use the `claude-code-remote` tools: `create_session` with
+   the `air` environment, this repository, `master`, a branch of its own, the model and
+   effort from the table above, and a prompt that gives the bead and points to
+   `docs/briefs/implementer.md`, In a Cloud Session. Note the session's id on the bead.
+   One that finishes cleanly may not report back, so set yourself a timed check
+   (`get_session`, then `list_events` for its final message).
+3. **When it has finished,** by its final message or the owner's word, give its branch a
+   worktree:
 
    ```sh
    git fetch origin <cloud branch>
@@ -140,9 +147,9 @@ works alone, as far as its handover. The rest happens here.
 
    Make the mailbox, save the session's final message there as
    `<time>-implementer-progress.md`, and file the beads it asks for.
-3. **Start an implementer to resume it.** It reruns every check here, since the session's
+4. **Start an implementer to resume it.** It reruns every check here, since the session's
    logs went with its container, then writes the handover and answers the review.
-4. **Once it has landed,** delete GitHub's copy:
+5. **Once it has landed,** delete GitHub's copy:
    `git push origin --delete <cloud branch>`.
 
 ## Waking an Agent

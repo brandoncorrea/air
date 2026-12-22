@@ -3,6 +3,7 @@ package supervisor_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -38,6 +39,7 @@ func standInSettings(t *testing.T) map[string]string {
 		"AIR_MAYOR_PROMPT":          "Reply ok.",
 		"AIR_MAYOR_CATCH_UP_PROMPT": "Reply caught up.",
 		"AIR_MAYOR_MODEL":           "haiku",
+		"AIR_MAYOR_EFFORT":          "low",
 		"AIR_MAYOR_MAX_AGE_SECONDS": "86400",
 	}
 }
@@ -62,7 +64,7 @@ func (k *keeper) mustKeepMayor(t *testing.T) string {
 func startArgs() []string {
 	return []string{
 		"--bg", "-n", standInMayor, "--permission-mode", "bypassPermissions",
-		"--model", "haiku", "Reply ok.",
+		"--model", "haiku", "--effort", "low", "Reply ok.",
 	}
 }
 
@@ -370,17 +372,28 @@ func TestKeepMayorReportsAMayorItCouldNotResume(t *testing.T) {
 	require.Contains(t, log, "could not resume mayor stand-in-mayor (session "+stopped.SessionID+")")
 }
 
-func TestKeepMayorStartsTheMayorOnTheAccountsModelWhenNoneIsSet(t *testing.T) {
+func TestKeepMayorLeavesOutTheFlagOfAnEmptySetting(t *testing.T) {
 	t.Parallel()
+	for name, c := range map[string]struct {
+		setting string
+		kept    []string
+	}{
+		"no model":  {"AIR_MAYOR_MODEL", []string{"--effort", "low"}},
+		"no effort": {"AIR_MAYOR_EFFORT", []string{"--model", "haiku"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			k := newKeeper(t)
+			k.settings[c.setting] = ""
 
-	k := newKeeper(t)
-	k.settings["AIR_MAYOR_MODEL"] = ""
+			k.mustKeepMayor(t)
 
-	k.mustKeepMayor(t)
-
-	require.Equal(t, []string{
-		"--bg", "-n", standInMayor, "--permission-mode", "bypassPermissions", "Reply ok.",
-	}, k.actions(t)[0].Args)
+			require.Equal(t, slices.Concat(
+				[]string{"--bg", "-n", standInMayor, "--permission-mode", "bypassPermissions"},
+				c.kept, []string{"Reply ok."},
+			), k.actions(t)[0].Args)
+		})
+	}
 }
 
 func TestKeepMayorRecordsNoMayorWhoseSessionItCannotFind(t *testing.T) {

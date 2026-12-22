@@ -88,7 +88,8 @@ from the environment:
 | `AIR_MAYOR_NAME` | `air-mayor` |
 | `AIR_MAYOR_PROMPT` | `/mayor` |
 | `AIR_MAYOR_CATCH_UP_PROMPT` | tells a resumed mayor to read what changed while it was stopped |
-| `AIR_MAYOR_MODEL` | the account's default model |
+| `AIR_MAYOR_MODEL` | `opus`; empty leaves it to Claude Code's settings, then its default |
+| `AIR_MAYOR_EFFORT` | `high`; empty leaves it to Claude Code's settings, then its default |
 | `AIR_MAYOR_MAX_AGE_SECONDS` | `86400` |
 | `AIR_REMOTE_CONTROL` | `claude remote-control --permission-mode bypassPermissions` |
 

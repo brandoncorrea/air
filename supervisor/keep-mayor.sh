@@ -67,7 +67,7 @@ start_mayor() {
   fi
   if ! output=$(cd "$AIR_CHECKOUT" && claude --bg -n "$AIR_MAYOR_NAME" \
     --permission-mode bypassPermissions ${AIR_MAYOR_MODEL:+--model "$AIR_MAYOR_MODEL"} \
-    "$AIR_MAYOR_PROMPT"); then
+    ${AIR_MAYOR_EFFORT:+--effort "$AIR_MAYOR_EFFORT"} "$AIR_MAYOR_PROMPT"); then
     log "could not start mayor $AIR_MAYOR_NAME"
     exit 1
   fi

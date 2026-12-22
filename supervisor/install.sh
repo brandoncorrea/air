@@ -14,8 +14,10 @@ while you were stopped: the beads in flight, each one's phase, and the mailbox f
 newer than your last turn. Act on what is new, restart the stall watcher if agents are \
 working, then end your turn."
 : "${AIR_MAYOR_CATCH_UP_PROMPT:=$catch_up}"
-# Empty starts the mayor on the account's default model.
-: "${AIR_MAYOR_MODEL=}"
+# Set but empty, either of these leaves its flag out, so Claude Code's settings decide, then
+# its default.
+: "${AIR_MAYOR_MODEL=opus}"
+: "${AIR_MAYOR_EFFORT=high}"
 : "${AIR_MAYOR_MAX_AGE_SECONDS:=86400}"
 : "${AIR_REMOTE_CONTROL:=claude remote-control --permission-mode bypassPermissions}"
 label=$AIR_SUPERVISOR_LABEL
@@ -48,6 +50,7 @@ $(setting AIR_MAYOR_NAME "$AIR_MAYOR_NAME")
 $(setting AIR_MAYOR_PROMPT "$AIR_MAYOR_PROMPT")
 $(setting AIR_MAYOR_CATCH_UP_PROMPT "$AIR_MAYOR_CATCH_UP_PROMPT")
 $(setting AIR_MAYOR_MODEL "$AIR_MAYOR_MODEL")
+$(setting AIR_MAYOR_EFFORT "$AIR_MAYOR_EFFORT")
 $(setting AIR_MAYOR_MAX_AGE_SECONDS "$AIR_MAYOR_MAX_AGE_SECONDS")
 $(setting AIR_REMOTE_CONTROL "$AIR_REMOTE_CONTROL")
   </dict>

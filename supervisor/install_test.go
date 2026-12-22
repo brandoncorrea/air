@@ -85,6 +85,7 @@ func newInstallation(t *testing.T) *installation {
 		"AIR_MAYOR_PROMPT":          "Reply ok.",
 		"AIR_MAYOR_CATCH_UP_PROMPT": "Reply caught up.",
 		"AIR_MAYOR_MODEL":           "haiku",
+		"AIR_MAYOR_EFFORT":          "low",
 		"AIR_REMOTE_CONTROL":        "remote-control 60",
 	}}
 }
@@ -161,6 +162,7 @@ func TestInstallLoadsAnAgentThatKeepsTheSupervisorRunningFromLogin(t *testing.T)
 			"AIR_MAYOR_PROMPT":          "Reply ok.",
 			"AIR_MAYOR_CATCH_UP_PROMPT": "Reply caught up.",
 			"AIR_MAYOR_MODEL":           "haiku",
+			"AIR_MAYOR_EFFORT":          "low",
 			"AIR_MAYOR_MAX_AGE_SECONDS": "86400",
 			"AIR_REMOTE_CONTROL":        "remote-control 60",
 		},
@@ -260,7 +262,6 @@ func TestInstallRunsTheMayorFromTheMainCheckoutByDefault(t *testing.T) {
 	t.Parallel()
 	i := newInstallation(t)
 	delete(i.settings, "AIR_CHECKOUT")
-	delete(i.settings, "AIR_MAYOR_MODEL")
 
 	i.install(t)
 
@@ -269,8 +270,49 @@ func TestInstallRunsTheMayorFromTheMainCheckoutByDefault(t *testing.T) {
 	mainCheckout := strings.TrimPrefix(strings.SplitN(string(worktrees), "\n", 2)[0], "worktree ")
 	settings := readLaunchAgent(t, i.plist()).EnvironmentVariables
 	require.Equal(t, mainCheckout, settings["AIR_CHECKOUT"])
-	require.Empty(t, settings["AIR_MAYOR_MODEL"])
 	require.Equal(t, "86400", settings["AIR_MAYOR_MAX_AGE_SECONDS"])
+}
+
+func TestInstallHasTheMayorStartedOnOpusAtHighEffortByDefault(t *testing.T) {
+	t.Parallel()
+	i := newInstallation(t)
+	delete(i.settings, "AIR_MAYOR_MODEL")
+	delete(i.settings, "AIR_MAYOR_EFFORT")
+	i.install(t)
+
+	i.keepMayor(t)
+
+	require.Equal(t, []string{
+		"--bg", "-n", standInMayor, "--permission-mode", "bypassPermissions",
+		"--model", "opus", "--effort", "high", "Reply ok.",
+	}, i.startOfTheMayor(t))
+}
+
+func TestInstallKeepsAnEmptyModelAndEffortWhichLeaveOutTheirFlags(t *testing.T) {
+	t.Parallel()
+	i := newInstallation(t)
+	i.settings["AIR_MAYOR_MODEL"] = ""
+	i.settings["AIR_MAYOR_EFFORT"] = ""
+	i.install(t)
+
+	i.keepMayor(t)
+
+	require.Equal(t, []string{
+		"--bg", "-n", standInMayor, "--permission-mode", "bypassPermissions", "Reply ok.",
+	}, i.startOfTheMayor(t))
+}
+
+// startOfTheMayor is the arguments of the one call that started a session.
+func (i *installation) startOfTheMayor(t *testing.T) []string {
+	t.Helper()
+	var starts [][]string
+	for _, c := range i.claudeCalls(t) {
+		if c.Args[0] == "--bg" {
+			starts = append(starts, c.Args)
+		}
+	}
+	require.Len(t, starts, 1)
+	return starts[0]
 }
 
 func TestNoTestRunsInstallOrUninstallUnderTheRealLabel(t *testing.T) {

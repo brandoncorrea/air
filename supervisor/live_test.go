@@ -97,6 +97,7 @@ func newLiveSupervisor(t *testing.T) *liveSupervisor {
 			"AIR_MAYOR_PROMPT="+prompt,
 			"AIR_MAYOR_CATCH_UP_PROMPT="+prompt,
 			"AIR_MAYOR_MODEL=haiku",
+			"AIR_MAYOR_EFFORT=low",
 			"AIR_REMOTE_CONTROL=/bin/sleep 86400",
 		),
 		logs:    filepath.Join(home, "Library", "Logs", liveLabel),

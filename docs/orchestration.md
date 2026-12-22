@@ -66,7 +66,7 @@ own work here, and the merging agent checks each candidate before it lands (J5).
 
    ```sh
    (cd ../air.worktrees/<bead> && claude --bg -n impl-<bead> \
-     --permission-mode bypassPermissions --model <model> "<prompt>")
+     --permission-mode bypassPermissions --model opus --effort <effort> "<prompt>")
    ```
 
    `.claude/settings.json` gives every session in the checkout and its worktrees
@@ -78,10 +78,7 @@ own work here, and the merging agent checks each candidate before it lands (J5).
    the mailbox and the scratch directory, and tells the agent to read and follow
    `docs/briefs/test-author.md` for a `steps` bead (named `steps-<bead>`), and
    `docs/briefs/implementer.md` for any other. Add only what is particular to this bead.
-4. Size the model to the bead: the strongest for geometry, vertical limits, time,
-   decoding a source, and anything a Safety Rule covers; cheaper ones for mechanical
-   work. Reviewers are never weaker than the agent they review. Merging agents run on
-   Sonnet.
+4. Give every session its model and effort, both, every time (Model and Effort, below).
 5. Set its phase, with both ids `claude agents --json` gives: `--resume` takes the
    `sessionId`; `claude stop` and `claude rm` take the `id`.
    `bd set-state <bead> phase=implementing --reason "impl-<bead>, session <sessionId>,
@@ -89,6 +86,41 @@ own work here, and the merging agent checks each candidate before it lands (J5).
 
 Work on a worktree with `git -C <path>` and absolute paths. Never `cd` into one: the
 Bash tool keeps a `cd` that succeeds, and your session moves there.
+
+### Model and Effort
+
+Everything runs on Opus, and the work sets the effort (R26).
+
+| Bead | Implementer | Reviewer |
+|---|---|---|
+| Hard: geometry, vertical limits, time, decoding a source, anything a Safety Rule covers | high | high |
+| Tricky or vague: a bug whose cause isn't known, a design still open, a bead that is mostly writing tests | high | high |
+| A clear plan, the default: an endpoint with its scenarios named, a known fix, a refactor, docs, mechanical edits | low | high |
+| High has already fallen short on it | xhigh | high |
+
+- **The mayor** plans and orchestrates at high.
+- **Test-author agents** run at high.
+- **Merging agents** run at low, and **investigators** at high. The ruling names
+  neither: this is the orchestrator's reading of it.
+- **Not for coding agents:** Sonnet, Haiku, and medium effort. Max isn't for coding
+  either, only for the hardest other problems when a long wait is fine.
+- **Name the model by its alias,** `opus`, never by a version, so that it is always the
+  newest. From Claude Code 2.1.354 the alias gives Opus 5.6; an older Claude Code gives
+  5.5 and says nothing.
+
+What the picks rest on. The minutes only compare one setting with another: they don't
+say how long a bead takes. The two kinds don't compare with each other either, since the
+coding ones are measured and the general ones are estimates.
+
+| Opus 5.6 | Coding score | Coding minutes, measured | General score | General minutes, estimated |
+|---|---|---|---|---|
+| low | 57 | 13.4 | 59 | 4.2 |
+| high | 59 | 18.2 | 61 | 5.7 |
+| xhigh | 60 | 24.3 | 62 | 8.8 |
+| max | not for coding | not for coding | 65 | 26.1 |
+
+Source: "Claude model and effort picks by value", 2026-12-22, from Artificial Analysis's
+Coding Agent Index v2.1 (coding) and Intelligence Index v5.1 (general).
 
 ## Cloud Sessions
 

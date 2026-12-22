@@ -245,6 +245,18 @@ Consequence: an exception to R4 for Claude Code cloud sessions alone. One pushes
 branch it was given and nothing else, and hands over in its final message. An implementer
 on the Mac resumes the bead from that branch (`docs/orchestration.md`, Cloud Sessions).
 
+### 2026-12-22 — Models and effort
+
+**R26. Opus for all of it, at low or high effort.** The owner gave model guidance for
+coding agents, which says: "Judge a setting by its score and its minutes per task. Both
+matter; cost doesn't, except as a tie-breaker." Asked whether to apply it here, as in
+another of their projects, the owner said: "Yes".
+Consequence: every agent runs on Opus. Low is the default, to implement from a clear plan
+or against tests. High is to plan and orchestrate, write tests, review, and do tricky or
+vague work, which here includes anything a Safety Rule covers. Xhigh is only for where
+high has already fallen short, and max is never for coding. Sonnet, Haiku and medium
+effort are for none of it. The table is in `docs/orchestration.md`, Model and Effort.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

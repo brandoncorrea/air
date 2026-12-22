@@ -267,6 +267,12 @@ cloud sessions: the factory on the Mac, which the owner stopped on 2026-12-17, s
 stopped until they say so, and R8 still holds the airspace beads back
 (`docs/orchestration.md`, Cloud Sessions).
 
+**R28. Local agents may land the first two cloud beads.** Asked whether local agents may
+check, review and merge the cloud branches of air-tq7.38 and air-79v while the factory is
+stopped, the owner said: "yes to both, get unhinged ready and merge air's branches".
+Consequence: implementers, reviewers and a merging agent run on the Mac for those two
+beads, under the usual briefs. For anything else the factory stays stopped (R27).
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

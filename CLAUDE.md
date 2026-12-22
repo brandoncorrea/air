@@ -14,7 +14,9 @@ may fly from what this service returns, so a wrong answer is a safety failure.
   (`docs/orchestration.md`).
 - **Test-author agents** write the steps for approved scenarios
   (`docs/briefs/test-author.md`).
-- **Implementing agents** take one bead each (`docs/briefs/implementer.md`).
+- **Implementing agents** take one bead each (`docs/briefs/implementer.md`). When you
+  are given a bead in a cloud session (`CLAUDE_CODE_REMOTE=true`), follow that brief,
+  its section In a Cloud Session first.
 - **Reviewing agents** review every change (`docs/review-protocol.md`).
 - **Merging agents** land reviewed work on `master` (`docs/briefs/merger.md`).
 
@@ -98,7 +100,8 @@ A change that breaks one of these isn't done:
      `in_review` with the handover's file name noted on it.
 
    Don't merge, push your branch or close the bead. A reviewer comes next: answer every
-   finding by fixing it or rebutting it.
+   finding by fixing it or rebutting it. A cloud session does push its branch, and hands
+   over in its final message instead (R25).
 5. **Log judgment calls** in `decisions/<bead>.md`, on your branch.
 6. **Read current docs before using a library API,** through Context7 or the official
    docs. Versions here are newer than your training data.

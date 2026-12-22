@@ -119,10 +119,10 @@ Session gotchas:
 These bind you and every agent you start. Every session runs with `bypassPermissions`
 (R7), so nothing else stops them.
 
-- **GitHub sees only `master`, merge candidates and the beads** (R4, R11, J5): no pull
-  requests, issues or comments, and no agent's branch pushed. GitHub Actions runs a
-  merge candidate's check and a checkpoint's full run, started by hand, never on a push
-  or a schedule.
+- **GitHub sees only `master`, merge candidates, the beads and cloud sessions' branches**
+  (R4, R11, R25, J5): no pull requests, issues or comments, and no other agent's branch
+  pushed. GitHub Actions runs a merge candidate's check and a checkpoint's full run,
+  started by hand, never on a push or a schedule.
   Rerun a failed run at most once, and only when the change can't have caused it.
 - **Design pages** (R12): agents publish bake-offs as private claude.ai pages holding
   fixture data only. Never share one or change who can see it.

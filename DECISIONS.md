@@ -236,6 +236,15 @@ Asked whether the mayor that the supervisor's record names may stop an idle dupl
 duplicate that is idle and not named in the record, and says so in its next report.
 Every other session still waits for the owner. The ruling lapses when air-tq7.37 lands.
 
+### 2026-12-22 — Cloud sessions
+
+**R25. A cloud session pushes its own branch.** Told that a cloud session's unpushed work
+is lost with its container, and asked whether such agents may push their branches, with
+reviews and merges staying on the Mac, the owner said: "Yes".
+Consequence: an exception to R4 for Claude Code cloud sessions alone. One pushes the
+branch it was given and nothing else, and hands over in its final message. An implementer
+on the Mac resumes the bead from that branch (`docs/orchestration.md`, Cloud Sessions).
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

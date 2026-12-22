@@ -1,8 +1,8 @@
 # Mail
 
 Agents talk through a mailbox per bead, never on GitHub (`DECISIONS.md`, R4). GitHub
-sees only `master`, the merge candidates the merging agent checks there, and the beads
-(R11).
+sees only `master`, the merge candidates the merging agent checks there, the beads (R11)
+and cloud sessions' branches (R25).
 
 ## The Mailbox
 
@@ -60,8 +60,8 @@ agents on this Mac, so a name says it is air's.
     hand sweep of a shell script;
   - what couldn't be verified, and why;
   - the squash commit's subject, `<bead>: <summary>`.
-- **The branch stays on this machine.** Never push it. The reviewer and the merging
-  agent read it from the shared repository.
+- **The branch stays on this machine,** unless a cloud session made it (R25). Never push
+  it. The reviewer and the merging agent read it from the shared repository.
 - **Labels go on the bead.** A `steps` bead carries `acceptance-change`, added by the
   orchestrator, so its branch may change `acceptance/`.
 - **Bead notes hold state and a file's name, never findings or local paths.**

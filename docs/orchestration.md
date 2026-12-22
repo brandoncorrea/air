@@ -16,11 +16,11 @@ merging agent                       ->  checks on master + branch, push master, 
 mayor                               ->  report
 ```
 
-Work no scenario describes, like a spike or the foundation, starts at the implementer.
-A feature's UI starts at a design the owner approves (Design Bake-offs, below).
-Branches stay on this machine, and the agents on a bead talk through its mailbox
-(`DECISIONS.md`, R4; `docs/mail.md`). Agents check their own work here, and the merging
-agent checks each candidate before it lands (J5).
+Work no scenario describes, like a spike or the foundation, starts at the implementer. A
+feature's UI starts at a design the owner approves (Design Bake-offs, below). Branches
+stay on this machine, a cloud session's apart (Cloud Sessions, below), and the agents on
+a bead talk through its mailbox (`DECISIONS.md`, R4; `docs/mail.md`). Agents check their
+own work here, and the merging agent checks each candidate before it lands (J5).
 
 ## Filing Beads
 
@@ -89,6 +89,29 @@ agent checks each candidate before it lands (J5).
 
 Work on a worktree with `git -C <path>` and absolute paths. Never `cd` into one: the
 Bash tool keeps a `cd` that succeeds, and your session moves there.
+
+## Cloud Sessions
+
+The owner may give an implementation bead to a Claude Code cloud session (R25). It
+works alone, as far as its handover. The rest happens here.
+
+1. **Before it starts,** claim the bead so no agent here takes it too, and push the
+   beads, which the session reads from GitHub:
+   `bd update <bead> --claim --actor cloud-<bead>`,
+   `bd set-state <bead> phase=implementing --reason "cloud session"`, `bd dolt push`.
+2. **When the owner says it has finished,** give its branch a worktree:
+
+   ```sh
+   git fetch origin <cloud branch>
+   git worktree add --no-track -b <bead>-<slug> ../air.worktrees/<bead> FETCH_HEAD
+   ```
+
+   Make the mailbox, save the session's final message there as
+   `<time>-implementer-progress.md`, and file the beads it asks for.
+3. **Start an implementer to resume it.** It reruns every check here, since the session's
+   logs went with its container, then writes the handover and answers the review.
+4. **Once it has landed,** delete GitHub's copy:
+   `git push origin --delete <cloud branch>`.
 
 ## Waking an Agent
 

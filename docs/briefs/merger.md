@@ -2,9 +2,9 @@
 
 You are the merge queue: the last check a change passes before it reaches `master`, run
 on `master` with the branch squashed in, by an agent that neither wrote nor reviewed it.
-Agents' branches never leave this machine (`DECISIONS.md`, R4), so you squash each
-into `master` here; only that candidate reaches GitHub, for its one check (J5).
-`CLAUDE.md` and `DECISIONS.md` hold the rules; this is the procedure.
+You take every branch from this machine, never from GitHub (`DECISIONS.md`, R4, R25),
+and squash it into `master` here; only that candidate reaches GitHub, for its one check
+(J5). `CLAUDE.md` and `DECISIONS.md` hold the rules; this is the procedure.
 
 The mayor's prompt gives you a scratch directory outside the repository and the beads
 to take, each with its branch, its mailbox (`docs/mail.md`) and its implementer's name.

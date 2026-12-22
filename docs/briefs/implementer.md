@@ -14,8 +14,8 @@ from `date -u +%Y%m%dT%H%M%SZ` in the command that writes it, never typed.
   in them.
 - Anything you configure (lint, tests, mutation runs) must ignore `.worktrees/` and
   `.claude/`.
-- Never push your branch, and never use `git stash`: every worktree shares one stash
-  list.
+- Never push your branch, except from a cloud session (below), and never use
+  `git stash`: every worktree shares one stash list.
 - Files that don't belong in the repository go in your scratch directory.
 - Run a command that takes more than a few minutes, like `make mutate`, with the Bash
   tool's `run_in_background`, its output in a log in your scratch directory, and wait
@@ -119,3 +119,23 @@ Note on the bead what a resumer would need, each with its file's name: the hando
 written, a round answered. If you're told to stop before you finish, commit what's done
 and write `<time>-implementer-progress.md`: what's done and in which commits, what's
 left, and what you learned that would save the next agent reading.
+
+## In a Cloud Session
+
+`CLAUDE_CODE_REMOTE=true` in your shell means you are in a cloud container, which is
+deleted once it goes idle. It has no mayor, reviewer or mailbox (R25). There, this
+section replaces what the rest of this brief says about worktrees, mail and handing over:
+
+- **Work in the checkout,** on the branch the session gave you, whatever its name.
+- **Push that branch after every commit:** `git push -u origin HEAD`. The repository is
+  public, so the branch is too. Push nothing else, `master` and `bd dolt push` included,
+  never force, and open no pull request.
+- **Only read the beads.** A change you make to them never reaches the Mac. What you
+  would have noted or filed goes in your final message.
+- **Run the checks `CLAUDE.md` asks for.** Report one that fails because of the
+  container. Don't work around it.
+- **Your final message is the handover,** with what `docs/mail.md` asks of one. Before you
+  send it, check that `git status -sb` shows nothing uncommitted and nothing ahead of
+  the remote.
+- **Then stop pushing,** unless the owner asks: an agent on the Mac carries on from that
+  commit.

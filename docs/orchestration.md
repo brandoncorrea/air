@@ -147,7 +147,9 @@ session (R25, R27). It works alone, as far as its handover. The rest happens her
 
    Make the mailbox, save the session's final message there as
    `<time>-implementer-progress.md`, and file the beads it asks for.
-4. **Start an implementer to resume it.** It reruns every check here, since the session's
+4. **Start an implementer to resume it,** and give it the bead, or the merging agent can't
+   close it: `bd update <bead> --if-assignee cloud-<bead> --assignee impl-<bead>`. It
+   reruns every check here, since the session's
    logs went with its container, then writes the handover and answers the review.
 5. **Once it has landed,** delete GitHub's copy:
    `git push origin --delete <cloud branch>`.

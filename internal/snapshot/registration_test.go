@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"bwawan.com/air/internal/snapshot"
+	"bwawan.com/air/internal/snapshot/snapshottest"
 )
 
 func TestRegisteringASourceRequiresEveryFieldOfIt(t *testing.T) {
@@ -19,7 +20,7 @@ func TestRegisteringASourceRequiresEveryFieldOfIt(t *testing.T) {
 }
 
 func TestAShrinkThresholdThatNoLoadCouldFailIsRejected(t *testing.T) {
-	registration := tfrs(t)
+	registration := snapshottest.TFRs(t)
 	registration.ShrinkThreshold = 1
 
 	_, err := snapshot.NewStore(registration)
@@ -28,7 +29,7 @@ func TestAShrinkThresholdThatNoLoadCouldFailIsRejected(t *testing.T) {
 }
 
 func TestRegisteringASourceTwiceIsRejected(t *testing.T) {
-	_, err := snapshot.NewStore(tfrs(t), tfrs(t))
+	_, err := snapshot.NewStore(snapshottest.TFRs(t), snapshottest.TFRs(t))
 
 	require.EqualError(t, err, `register "faa-tfr": source is already registered`)
 }

@@ -3,6 +3,7 @@ package snapshot_test
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -14,10 +15,11 @@ import (
 
 	"bwawan.com/air/internal/airspace"
 	"bwawan.com/air/internal/snapshot"
+	"bwawan.com/air/internal/snapshot/snapshottest"
 )
 
 func TestReadingASourceThatNeverLoadedIsAnError(t *testing.T) {
-	store := newStore(t, tfrs(t))
+	store := newStore(t, snapshottest.TFRs(t))
 
 	for name, source := range map[string]airspace.Source{
 		"registered, and not loaded yet":    "faa-tfr",
@@ -33,7 +35,7 @@ func TestReadingASourceThatNeverLoadedIsAnError(t *testing.T) {
 }
 
 func TestReadingASourceReturnsItsLastSnapshotAlone(t *testing.T) {
-	store := newStore(t, tfrs(t))
+	store := newStore(t, snapshottest.TFRs(t))
 	swap(t, store, "faa-tfr", snapshot.New(airspace.NewLoad(time.Now()), airspaces(t, "6/4823", "6/4824")))
 	swap(t, store, "faa-tfr", snapshot.New(airspace.NewLoad(time.Now()), airspaces(t, "6/4824", "6/4901")))
 
@@ -45,7 +47,7 @@ func TestReadingASourceReturnsItsLastSnapshotAlone(t *testing.T) {
 
 func TestReadingAStaleSourceIsAnErrorThatTouchesNoOther(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		store := newStore(t, tfrs(t), classAirspace(t))
+		store := newStore(t, snapshottest.TFRs(t), classAirspace(t))
 		loaded := time.Now()
 		swap(t, store, "faa-tfr", snapshot.New(airspace.NewLoad(loaded), airspaces(t, "6/4823")))
 		swap(t, store, "faa-class-airspace", snapshot.New(editionLoad(t, loaded), airspaces(t, "ORF")))
@@ -99,7 +101,7 @@ func TestAnEditionSwappedInBeforeItTakesEffectLeavesTheLastInPlace(t *testing.T)
 }
 
 func TestASnapshotKeepsItsAirspacesWhenTheSliceItWasBuiltFromChanges(t *testing.T) {
-	store := newStore(t, tfrs(t))
+	store := newStore(t, snapshottest.TFRs(t))
 	loaded := airspaces(t, "6/4823", "6/4824")
 	swap(t, store, "faa-tfr", snapshot.New(airspace.NewLoad(time.Now()), loaded))
 
@@ -111,7 +113,7 @@ func TestASnapshotKeepsItsAirspacesWhenTheSliceItWasBuiltFromChanges(t *testing.
 }
 
 func TestReadersDuringASwapSeeOneSnapshotWhole(t *testing.T) {
-	store := newStore(t, tfrs(t))
+	store := newStore(t, snapshottest.TFRs(t))
 	one, other := []string{"6/4823", "6/4824", "6/4825"}, []string{"6/4901", "6/4902"}
 	now := airspace.NewLoad(time.Now())
 	oneSnapshot := snapshot.New(now, airspaces(t, one...))
@@ -141,13 +143,13 @@ func TestACancelledReadFails(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err := newStore(t, tfrs(t)).Read(ctx, "faa-tfr")
+	_, err := newStore(t, snapshottest.TFRs(t)).Read(ctx, "faa-tfr")
 
 	require.ErrorIs(t, err, context.Canceled)
 }
 
 func TestACancelledSwapLeavesTheLastSnapshotInPlace(t *testing.T) {
-	store := newStore(t, tfrs(t))
+	store := newStore(t, snapshottest.TFRs(t))
 	swap(t, store, "faa-tfr", snapshot.New(airspace.NewLoad(time.Now()), airspaces(t, "6/4823")))
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -166,6 +168,13 @@ func TestSwappingInASourceNobodyRegisteredFails(t *testing.T) {
 	require.EqualError(t, err, `swap "faa-tfr": source isn't registered`)
 }
 
+func TestSwappingInARepeatedIDNamesItsSource(t *testing.T) {
+	err := newStore(t, snapshottest.TFRs(t)).Swap(t.Context(), "faa-tfr",
+		snapshot.New(airspace.NewLoad(time.Now()), airspaces(t, "6/4823", "6/4823")))
+
+	require.EqualError(t, err, `swap "faa-tfr": two airspaces share an ID`)
+}
+
 func newStore(t *testing.T, registrations ...snapshot.Registration) *snapshot.Store {
 	t.Helper()
 	store, err := snapshot.NewStore(registrations...)
@@ -178,64 +187,24 @@ func swap(t *testing.T, store *snapshot.Store, source airspace.Source, next snap
 	require.NoError(t, store.Swap(t.Context(), source, next))
 }
 
+// sourceIdentifiers are sorted, since a snapshot orders its airspaces by ID.
 func sourceIdentifiers(s snapshot.Snapshot) []string {
 	var identifiers []string
 	for a := range s.Airspaces() {
 		identifiers = append(identifiers, a.Provenance().SourceIdentifier)
 	}
+	slices.Sort(identifiers)
 	return identifiers
 }
 
 // airspaces are TFRs that differ only in their source's identifiers.
 func airspaces(t *testing.T, sourceIdentifiers ...string) []airspace.Airspace {
 	t.Helper()
-	definition := stadiumTFR(t)
-	now := time.Now()
-
 	var built []airspace.Airspace
 	for _, sourceIdentifier := range sourceIdentifiers {
-		tfr, err := airspace.New(definition, airspace.Provenance{
-			Source:           "faa-tfr",
-			SourceIdentifier: sourceIdentifier,
-			EffectiveDate:    now,
-			LoadedAt:         now,
-		})
-		require.NoError(t, err)
-		built = append(built, tfr)
+		built = append(built, snapshottest.StadiumTFR(t, sourceIdentifier))
 	}
 	return built
-}
-
-// stadiumTFR takes effect in an hour, for four hours.
-func stadiumTFR(t *testing.T) airspace.Definition {
-	t.Helper()
-	boundary, err := airspace.NewLateralBoundary(
-		[]airspace.Polygon{triangle(t)}, airspace.BoundarySizeLimits{})
-	require.NoError(t, err)
-	verticalLimits, err := airspace.NewVerticalLimits(airspace.Surface(), airspace.UnlimitedCeiling())
-	require.NoError(t, err)
-	start := time.Now().Add(time.Hour)
-	effectiveWindow, err := airspace.NewWindow(start, airspace.EndsAt(start.Add(4*time.Hour)))
-	require.NoError(t, err)
-
-	return airspace.Definition{
-		Kind:            airspace.TFR,
-		LateralBoundary: boundary,
-		VerticalLimits:  verticalLimits,
-		EffectiveWindow: effectiveWindow,
-	}
-}
-
-// tfrs is a source that publishes no editions.
-func tfrs(t *testing.T) snapshot.Registration {
-	t.Helper()
-	return snapshot.Registration{
-		Source:          "faa-tfr",
-		MaximumAge:      airspace.NewMaximumAge(time.Hour),
-		MinimumCount:    20,
-		ShrinkThreshold: 0.2,
-		Coverage:        virginia(t),
-	}
 }
 
 const cycle = 28 * 24 * time.Hour
@@ -243,7 +212,7 @@ const cycle = 28 * 24 * time.Hour
 // classAirspace is a source that publishes an edition each cycle.
 func classAirspace(t *testing.T) snapshot.Registration {
 	t.Helper()
-	registration := tfrs(t)
+	registration := snapshottest.TFRs(t)
 	registration.Source = "faa-class-airspace"
 	registration.MaximumAge = airspace.NewCycleMaximumAge(2*cycle, cycle)
 	return registration
@@ -255,25 +224,4 @@ func editionLoad(t *testing.T, edition time.Time) airspace.Load {
 	load, err := airspace.NewEditionLoad(edition, edition)
 	require.NoError(t, err)
 	return load
-}
-
-func virginia(t *testing.T) airspace.Coverage {
-	t.Helper()
-	coverage, err := airspace.NewCoverage([]airspace.Polygon{triangle(t)})
-	require.NoError(t, err)
-	return coverage
-}
-
-func triangle(t *testing.T) airspace.Polygon {
-	t.Helper()
-	var corners airspace.LinearRing
-	for _, corner := range []struct {
-		longitude airspace.Longitude
-		latitude  airspace.Latitude
-	}{{-78, 37}, {-76, 37}, {-77, 39}, {-78, 37}} {
-		position, err := airspace.NewPosition(corner.longitude, corner.latitude)
-		require.NoError(t, err)
-		corners = append(corners, position)
-	}
-	return airspace.Polygon{corners}
 }

@@ -222,8 +222,7 @@ func fromLineString(ring geom.LineString) LinearRing {
 	coordinates := ring.Coordinates()
 	positions := make(LinearRing, coordinates.Length())
 	for i := range positions {
-		xy := coordinates.GetXY(i)
-		positions[i] = Position{longitude: Longitude(xy.X), latitude: Latitude(xy.Y)}
+		positions[i] = fromXY(coordinates.GetXY(i))
 	}
 	return positions
 }

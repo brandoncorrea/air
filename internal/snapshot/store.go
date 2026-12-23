@@ -16,6 +16,9 @@ var ErrNeverLoaded = errors.New("source has never loaded")
 // ErrStale says that the data air holds from a source is too old to answer from.
 var ErrStale = errors.New("source is stale")
 
+// ErrRepeatedID says that two airspaces of a snapshot share an ID.
+var ErrRepeatedID = errors.New("two airspaces share an ID")
+
 // Store holds the last snapshot of each source registered with it. Goroutines can share one.
 type Store struct {
 	sources map[airspace.Source]*heldSource // never changes once NewStore returns
@@ -86,7 +89,8 @@ func (h *heldSource) read() (Snapshot, error) {
 }
 
 // Swap replaces the last snapshot of source with next, whole. It refuses one whose load is
-// dated in the future, like an edition that hasn't taken effect. It doesn't check next against
+// dated in the future, like an edition that hasn't taken effect, and one that repeats an ID,
+// since a search resumed after that ID could skip an airspace. It doesn't check next against
 // the source's MinimumCount or ShrinkThreshold, so its caller must first.
 func (s *Store) Swap(ctx context.Context, source airspace.Source, next Snapshot) error {
 	if err := ctx.Err(); err != nil {
@@ -98,6 +102,9 @@ func (s *Store) Swap(ctx context.Context, source airspace.Source, next Snapshot)
 	}
 	if next.load.IsAheadOf(time.Now()) {
 		return fmt.Errorf("swap %q: snapshot's load is dated in the future", source)
+	}
+	if next.repeatsAnID() {
+		return fmt.Errorf("swap %q: %w", source, ErrRepeatedID)
 	}
 	held.last.Store(&next)
 	return nil

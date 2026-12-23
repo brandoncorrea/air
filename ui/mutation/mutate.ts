@@ -4,6 +4,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { globSync, readFileSync, rmSync } from 'node:fs'
 
+import { gitLimit } from './leftovers.ts'
 import { mutateTargets } from './targets.ts'
 
 const allOfSrc = [
@@ -25,6 +26,8 @@ const vitestTimeout = /^(?:Test|Hook) timed out in \d+ms/
 function git(...args: string[]): string {
   return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
     encoding: 'utf8',
+    timeout: gitLimit,
+    killSignal: 'SIGKILL',
     // No rename detection: a file moved shows as a deletion and an addition.
     env: {
       ...process.env,

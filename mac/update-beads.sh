@@ -84,6 +84,7 @@ landed air-d1x.6 claude/project-thread-v5fugs
 landed air-d1x.3 claude/project-thread-yyft21
 landed air-rdl claude/project-thread-2nx0v2
 landed air-d1x.1 claude/project-thread-e5a9hs
+claim air-d1x.7
 claim air-d1x.4
 claim air-d1x.8
 

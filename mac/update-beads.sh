@@ -84,7 +84,7 @@ landed air-d1x.6 claude/project-thread-v5fugs
 landed air-d1x.3 claude/project-thread-yyft21
 landed air-rdl claude/project-thread-2nx0v2
 landed air-d1x.1 claude/project-thread-e5a9hs
-claim air-d1x.7
+landed air-d1x.7 claude/project-thread-avbecq
 claim air-d1x.4
 landed air-d1x.8 claude/project-thread-ksyg36
 
@@ -101,8 +101,12 @@ note air-ja0.1 "air-1md.16's findings give the text for the gap (Q4). The owner 
 note air-lny.5 "Bound the time a whole load takes, its boundary checks included: a hostile ring within the size limits could take minutes to check (decisions/air-d1x.3.md, D6)."
 note air-lny.1 "An edition goes stale the instant the next takes effect, and the next cannot be loaded before then. Fetch it ahead and load it at that instant, or every cycle starts with 503s until the next poll (air-d1x.8, review round 1)."
 note air-lny.5 "An edition goes stale the instant the next takes effect, and the next cannot be loaded before then. Fetch it ahead and load it at that instant, or every cycle starts with 503s until the next poll (air-d1x.8, review round 1)."
+note air-lny.3 "Reject a load where two airspaces share an ID (air-d1x.7)."
 note air-1md.9 "A ceiling zero feet above the ground is an error, so handle HEI 0 FT before building one (decisions/air-d1x.1.md, D5)."
 note air-1md.11 "air-d1x.3 rejects the 13 records with self-touching rings (its D3). The owner decides whether to repair them or leave them out."
+note air-1md.11 "Build the ID from Airspace as well as FAA_ID and geometry: the Joint Base Charleston pair differs only in Airspace (air-d1x.7)."
+note air-1md.11 "An airspace needs an effective date and these records have none, so settle what to say about them (air-d1x.7)."
+note air-ja0.1 "An airspace with no lateral boundary or no effective date is an error, which blocks 17 of the 49 sampled TFRs until Q3 says how to serve them (air-d1x.7)."
 note air-1md.4 "The findings of air-1md.1 (editions), air-1md.2 (a suggested minimum of 20 TFRs) and air-1md.3 bear on this."
 note air-1md.5 "air-1md.1's findings, For other beads, cover the shared quota, back-off and response sizes."
 note air-1md.7 "The FAA often writes 2359 for the end of the day: read it as 24:00 (air-d1x.6)."

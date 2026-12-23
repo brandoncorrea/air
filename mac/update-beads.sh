@@ -141,7 +141,7 @@ file "A caller's slice can change a schedule after it is built" \
   --id air-d1x.9 --type bug --priority 2 --deps parent-child:air-d1x,discovered-from:air-lny.1,blocks:air-1md.9 \
   --description "NewSchedule and NewRecurringHours keep the slice passed with ..., so a loader that reuses it would change airspaces already in a snapshot (found by air-lny.1's reviewer)." \
   --acceptance "- Changing the slice after either constructor returns changes neither the schedule nor the recurring hours, each with a test seen failing first."
-claim air-d1x.9
+landed air-d1x.9 claude/project-thread-c591ji
 
 # The owner, 2026-12-23, on the ArcGIS boundaries: "we'd be serving estimations rather than
 # true boundaries. I'd rather not serve this data than serve it poorly. Let's defer for now".

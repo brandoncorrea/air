@@ -95,6 +95,18 @@ func TestAScheduleThatIsNeverInEffectIsRejected(t *testing.T) {
 			"it has no windows or recurring hours, and is not in effect at other times")
 }
 
+func TestAScheduleKeepsItsPeriodsWhenTheCallersSliceChanges(t *testing.T) {
+	today := startOfToday()
+	morning := newWindow(t, clock(today, 9, 0), airspace.EndsAt(clock(today, 10, 0)))
+	afternoon := newWindow(t, clock(today, 15, 0), airspace.EndsAt(clock(today, 16, 0)))
+	periods := []airspace.Period{morning}
+	schedule := newSchedule(t, airspace.NotInEffect, periods...)
+
+	periods[0] = afternoon
+
+	require.Equal(t, airspace.InEffect, stateAt(schedule, clock(today, 9, 30)))
+}
+
 // continuous is the schedule of an airspace in effect throughout its effective window.
 func continuous(t *testing.T) airspace.Schedule {
 	t.Helper()

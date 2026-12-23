@@ -191,6 +191,18 @@ func TestRecurringHoursThatStartAtTheEndOfADayAreRejected(t *testing.T) {
 		"recurring hours start at 24:00, which ends a day: start them at 00:00 on the next")
 }
 
+func TestRecurringHoursKeepTheirDaysWhenTheCallersSliceChanges(t *testing.T) {
+	denver := loadZone(t, "America/Denver")
+	friday := time.Date(2026, time.January, 16, 0, 0, 0, 0, denver)
+	days := []time.Weekday{time.Friday}
+	schedule := newSchedule(t, airspace.NotInEffect,
+		newRecurringHours(t, denver, hours(t, "08:00", "22:00"), days...))
+
+	days[0] = time.Monday
+
+	require.Equal(t, airspace.InEffect, stateAt(schedule, clock(friday, 12, 0)))
+}
+
 func TestATimeNoClockShowsIsRejected(t *testing.T) {
 	for name, tc := range map[string]struct {
 		hour, minute int

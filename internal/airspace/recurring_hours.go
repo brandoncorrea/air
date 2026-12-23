@@ -54,7 +54,7 @@ func NewRecurringHours(zoneName string, hours Hours, days ...time.Weekday) (Recu
 	if err := requireDaysOfTheWeek(days); err != nil {
 		return RecurringHours{}, err
 	}
-	return RecurringHours{zone: zone, hours: hours, days: days}, nil
+	return RecurringHours{zone: zone, hours: hours, days: slices.Clone(days)}, nil
 }
 
 func loadZone(name string) (*time.Location, error) {

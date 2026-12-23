@@ -134,6 +134,7 @@ note air-lny.3 "Reject repeated IDs before Swap does, so the load fails with its
 note air-ja0.5 "Nothing exposes a snapshot's identity yet, and a page token needs one (air-lny.2)."
 note air-wx3.2 "Return ErrRepeatedID from a unique key (air-lny.2)."
 note air-wx3.3 "Test the meridian at both 180 and -180, and check ctx at each row (air-lny.2)."
+note air-1md.9 "Subtract an Inscribed part from a Grown area with Without. A shared arc leaves slivers that the limit of 20 polygons can reject, and a TFR loader should set PositionsPerRing well under its default (air-d1x.10's handover)."
 note air-1md.11 "Build the ID from Airspace as well as FAA_ID and geometry: the Joint Base Charleston pair differs only in Airspace (air-d1x.7)."
 note air-1md.11 "An airspace needs an effective date and a start, and DoD_Mar_13 has neither, so settle what to say before loading it (decisions/air-d1x.7.md, D5)."
 note air-ja0.1 "An airspace with no lateral boundary or no effective date is an error, which blocks 17 of the 49 sampled TFRs until Q3 says how to serve them (air-d1x.7)."

@@ -116,6 +116,7 @@ note air-lny.5 "Retry a swap the store refuses because the edition has not taken
 note air-lny.3 "This needs the thresholds and the last load's count from the store, even when that load is stale (decisions/air-lny.1.md, D6)."
 note air-lny.3 "The store does not check that a snapshot's airspaces name the source it is swapped in under (air-lny.1)."
 note air-1md.4 "Each minimum count must be 1 or more, so a source that is rightly empty at times cannot be registered. Is there one? (decisions/air-lny.1.md, D4)"
+note air-wx3.2 "The PostGIS store must also refuse a load dated after now, as the memory store does (air-lny.1)."
 note air-ja0.4 "Snapshot does not expose its edition or load time yet, and an empty answer has to state them (air-lny.1)."
 note air-ja0.7 "Snapshot does not expose its edition or load time yet, and an empty answer has to state them (air-lny.1)."
 note air-1md.11 "Build the ID from Airspace as well as FAA_ID and geometry: the Joint Base Charleston pair differs only in Airspace (air-d1x.7)."

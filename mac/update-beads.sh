@@ -87,7 +87,7 @@ landed air-d1x.1 claude/project-thread-e5a9hs
 landed air-d1x.7 claude/project-thread-avbecq
 landed air-d1x.4 claude/project-thread-0p677r
 landed air-lny.1 claude/project-thread-zywet0
-claim air-lny.2
+landed air-lny.2 claude/project-thread-w7tbf5
 landed air-d1x.8 claude/project-thread-ksyg36
 
 findings air-1md.1
@@ -116,6 +116,8 @@ note air-lny.5 "Retry a swap the store refuses because the edition has not taken
 note air-lny.3 "This needs the thresholds and the last load's count from the store, even when that load is stale (decisions/air-lny.1.md, D6)."
 note air-lny.3 "The store does not check that a snapshot's airspaces name the source it is swapped in under (air-lny.1)."
 note air-1md.4 "Each minimum count must be 1 or more, so a source that is rightly empty at times cannot be registered. Is there one? (decisions/air-lny.1.md, D4)"
+note air-ja0.4 "Add a way to read a source's coverage from the store, and check it before searching (air-lny.2, review round 1)."
+note air-wx3.2 "Export a way to read a Snapshot's load, or a PostGIS store cannot judge freshness (air-lny.2, review round 1)."
 note air-wx3.2 "The PostGIS store must also refuse a load dated after now, as the memory store does (air-lny.1)."
 note air-ja0.4 "Snapshot does not expose its edition or load time yet, and an empty answer has to state them (air-lny.1)."
 note air-ja0.7 "Snapshot does not expose its edition or load time yet, and an empty answer has to state them (air-lny.1)."

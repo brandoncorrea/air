@@ -92,6 +92,7 @@ landed air-d1x.4 claude/project-thread-0p677r
 landed air-lny.1 claude/project-thread-zywet0
 landed air-lny.2 claude/project-thread-w7tbf5
 landed air-wx3.1 claude/project-thread-ezd2gi
+claim air-wx3.2
 landed air-d1x.8 claude/project-thread-ksyg36
 
 findings air-1md.1
@@ -123,6 +124,7 @@ note air-lny.3 "The store does not check that a snapshot's airspaces name the so
 note air-1md.4 "Each minimum count must be 1 or more, so a source that is rightly empty at times cannot be registered. Is there one? (decisions/air-lny.1.md, D4)"
 note air-wx3.3 "A store that reads in batches needs a batch size its test can lower below 10 (decisions/air-lny.2.md, D1)."
 note air-wx3.3 "Add !internal/**/*.sql to .dockerignore, or the image build fails once cmd/air imports internal/postgis (air-wx3.1)."
+note air-wx3.3 "Refuse an empty connection string: postgis.Migrate(\"\") connects to the machine's default Postgres (air-wx3.1, review)."
 note air-wx3.2 "The airspaces table has only an ID and a lateral boundary, and its migration can still be edited (decisions/air-wx3.1.md, D4)."
 note air-ja0.4 "Add a way to read a source's coverage from the store, and check it before searching (air-lny.2, review round 1)."
 note air-wx3.2 "Export a way to read a Snapshot's load, or a PostGIS store cannot judge freshness (air-lny.2, review round 1)."

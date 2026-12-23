@@ -91,7 +91,7 @@ landed air-d1x.7 claude/project-thread-avbecq
 landed air-d1x.4 claude/project-thread-0p677r
 landed air-lny.1 claude/project-thread-zywet0
 landed air-lny.2 claude/project-thread-w7tbf5
-claim air-wx3.1
+landed air-wx3.1 claude/project-thread-ezd2gi
 landed air-d1x.8 claude/project-thread-ksyg36
 
 findings air-1md.1
@@ -122,6 +122,8 @@ note air-lny.3 "This needs the thresholds and the last load's count from the sto
 note air-lny.3 "The store does not check that a snapshot's airspaces name the source it is swapped in under (air-lny.1)."
 note air-1md.4 "Each minimum count must be 1 or more, so a source that is rightly empty at times cannot be registered. Is there one? (decisions/air-lny.1.md, D4)"
 note air-wx3.3 "A store that reads in batches needs a batch size its test can lower below 10 (decisions/air-lny.2.md, D1)."
+note air-wx3.3 "Add !internal/**/*.sql to .dockerignore, or the image build fails once cmd/air imports internal/postgis (air-wx3.1)."
+note air-wx3.2 "The airspaces table has only an ID and a lateral boundary, and its migration can still be edited (decisions/air-wx3.1.md, D4)."
 note air-ja0.4 "Add a way to read a source's coverage from the store, and check it before searching (air-lny.2, review round 1)."
 note air-wx3.2 "Export a way to read a Snapshot's load, or a PostGIS store cannot judge freshness (air-lny.2, review round 1)."
 note air-wx3.2 "The PostGIS store must also refuse a load dated after now, as the memory store does (air-lny.1)."
@@ -149,7 +151,7 @@ file "ui/image.test.ts leaves a hung docker running, and its container and image
   --description "A docker call that hangs fails its test at 60 s, but the docker process keeps running, and so may its container and image (air-q7p's handover)." \
   --acceptance "- A docker call that never exits fails its test within the test's limit and leaves no docker process, container or image behind, shown by hand.
 - make -C ui image-check passes."
-claim air-34z
+landed air-34z claude/project-thread-lhxt9c
 
 file "A caller's slice can change a schedule after it is built" \
   --id air-d1x.9 --type bug --priority 2 --deps parent-child:air-d1x,discovered-from:air-lny.1,blocks:air-1md.9 \
@@ -164,7 +166,7 @@ file "Subtract one lateral boundary from another" \
 - A part that only touches the area, or lies outside it, leaves it unchanged.
 - A part that covers the whole area is an error, never an empty boundary.
 - The result passes the checks every lateral boundary passes, and never leaves out ground the part doesn't cover."
-claim air-d1x.10
+landed air-d1x.10 claude/project-thread-27ie4l
 
 # The owner, 2026-12-23, on the ArcGIS boundaries: "we'd be serving estimations rather than
 # true boundaries. I'd rather not serve this data than serve it poorly. Let's defer for now".

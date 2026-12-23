@@ -30,6 +30,11 @@ func (p Position) Longitude() Longitude { return p.longitude }
 
 func (p Position) Latitude() Latitude { return p.latitude }
 
+// String is in GeoJSON's order, longitude first.
+func (p Position) String() string {
+	return fmt.Sprintf("[%v, %v]", p.longitude, p.latitude)
+}
+
 func (l Longitude) checkRange() error {
 	if math.Abs(float64(l)) <= 180 { // false for NaN
 		return nil

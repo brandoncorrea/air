@@ -2,6 +2,7 @@ package airspace
 
 import (
 	"errors"
+	"slices"
 	"time"
 )
 
@@ -24,6 +25,7 @@ type Schedule struct {
 // Period is a Window, or RecurringHours.
 type Period interface {
 	contains(instant time.Time) bool
+	overlaps(window Window) bool
 }
 
 // NewSchedule returns the schedule of an airspace in effect in each of periods. otherTimes
@@ -51,4 +53,13 @@ func (s Schedule) stateAt(instant time.Time) EffectState {
 		}
 	}
 	return s.otherTimes
+}
+
+func (s Schedule) isNeverInEffectWithin(effectiveWindow Window) bool {
+	if s.otherTimes != NotInEffect {
+		return false
+	}
+	return !slices.ContainsFunc(s.periods, func(period Period) bool {
+		return period.overlaps(effectiveWindow)
+	})
 }

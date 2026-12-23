@@ -66,6 +66,8 @@ func (b LateralBoundary) Polygons() []Polygon {
 	return fromMultiPolygon(b.polygons)
 }
 
+func (b LateralBoundary) isUnset() bool { return b.polygons.IsEmpty() }
+
 func (l BoundarySizeLimits) orDefaults() BoundarySizeLimits {
 	return BoundarySizeLimits{
 		PositionsPerRing: cmp.Or(l.PositionsPerRing, defaultPositionsPerRing),

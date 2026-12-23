@@ -3,6 +3,7 @@ package airspace
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"slices"
 	"time"
 )
@@ -81,17 +82,39 @@ func requireDaysOfTheWeek(days []time.Weekday) error {
 }
 
 func (r RecurringHours) contains(instant time.Time) bool {
-	year, month, today := instant.In(r.zone).Date()
-	yesterday := today - 1 // its hours can run past midnight
-	tomorrow := today + 1  // its hours can start today, where a clock change skips midnight
+	const throughTomorrow = 3 // its hours can start today, where a clock change skips midnight
 
-	for _, day := range []int{yesterday, today, tomorrow} {
-		date := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
-		if slices.Contains(r.days, date.Weekday()) && r.windowStartingOn(date).contains(instant) {
+	for window := range r.windowsFromDayBefore(instant, throughTomorrow) {
+		if window.contains(instant) {
 			return true
 		}
 	}
 	return false
+}
+
+func (r RecurringHours) overlaps(other Window) bool {
+	const throughAWeekLater = 9 // every day of the week has then started since other did
+
+	for window := range r.windowsFromDayBefore(other.start, throughAWeekLater) {
+		if window.overlaps(other) {
+			return true
+		}
+	}
+	return false
+}
+
+// windowsFromDayBefore yields the hours that start on each of a number of days. The first is
+// the day before instant, whose hours can run past midnight.
+func (r RecurringHours) windowsFromDayBefore(instant time.Time, days int) iter.Seq[Window] {
+	return func(yield func(Window) bool) {
+		year, month, today := instant.In(r.zone).Date()
+		for i := range days {
+			date := time.Date(year, month, today-1+i, 0, 0, 0, 0, time.UTC)
+			if slices.Contains(r.days, date.Weekday()) && !yield(r.windowStartingOn(date)) {
+				return
+			}
+		}
+	}
 }
 
 func (r RecurringHours) windowStartingOn(date time.Time) Window {

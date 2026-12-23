@@ -63,6 +63,10 @@ func (w Window) contains(instant time.Time) bool {
 	return !instant.Before(w.start) && !w.end.hasPassed(instant)
 }
 
+func (w Window) overlaps(other Window) bool {
+	return !w.end.hasPassed(other.start) && !other.end.hasPassed(w.start)
+}
+
 func (e End) hasPassed(instant time.Time) bool {
 	return e.kind == atInstant && !instant.Before(e.at)
 }

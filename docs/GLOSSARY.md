@@ -14,12 +14,17 @@ updates the list.
 | Word | Means only | Not |
 |---|---|---|
 | **airspace** | The physical volume aircraft fly in. *An* airspace is one defined region of it: a Class B, a restricted area, a TFR | This service, its store, or its dataset |
+| **kind** | What an airspace is, as we tell them apart: class airspace, special use airspace, a TFR, a national security UAS restriction or a UAS facility map cell | Its class; AIXM's airspace type |
 | **class** | An ICAO airspace class, A through G. The US uses all but F | A category in general (say "kind") |
 | **restricted area** | The special use airspace designated `R-` (R-2508) | Airspace that limits flight some other way; a TFR |
+| **special use airspace** | Airspace the FAA sets aside for activity that needs confining, or that limits other aircraft: a restricted area, a prohibited area, an MOA | Any airspace that limits flight |
 | **TFR** | A temporary flight restriction, published by NOTAM | A restricted area; any NOTAM |
+| **national security UAS restriction** | An FAA restriction on drones alone, standing or part-time, over a site like a military base | A TFR; a restricted area |
+| **UAS facility map cell** | A square of an FAA UAS Facility Map, with its authorization altitude | A restriction; the airspace whose class it lies in |
 | **lateral boundary** | An airspace's horizontal edge, as geometry | A trust boundary |
 | **floor**, **ceiling** | An airspace's lower and upper vertical limits | A minimum or maximum in general |
 | **vertical limit** | A floor or a ceiling: a value, its unit, and its reference, together | A bare number |
+| **authorization altitude** | The highest altitude at which the FAA may authorize a drone without further review, or 0 ft AGL where it pre-approves none. The FAA's field calls it `CEILING` | A ceiling; the surface |
 | **schedule** | When an airspace is in effect within its effective window: its windows and recurring hours, and its state at all other times | The effective window |
 | **recurring hours** | Hours that start on given days of the week, by the clocks of an IANA time zone | A window, which happens once |
 | **in effect** | Inside its effective window and, when it has one, its schedule | "Active", "valid", "activated" |
@@ -55,8 +60,13 @@ updates the list.
 | Word | Means only | Not |
 |---|---|---|
 | **source** | An authoritative publisher's dataset or feed that we load, like one of the FAA's | Our store; a request's origin; source code (say "source code") |
+| **ID** | Our own identifier for an airspace, the same on every load | Its source's identifier, which is provenance |
+| **effective date** | When a source's edition took effect, or one record where its source has no editions | When we loaded it; the start of an effective window |
 | **provenance** | Where an airspace's data came from: its source, the source's identifier for it, the edition or effective date, and when we loaded it | A field a caller sets |
-| **stale** | Older than its source's maximum age | Old but inside its published cycle |
+| **edition** | A source's data as published for one cycle, in effect from a stated date | A load; a version of air |
+| **maximum age** | How long after the last successful check a source's data is still fresh. An edition's also ends with its cycle | The poll interval; a cache's lifetime |
+| **stale** | At its source's maximum age, or past it | Old but inside its maximum age; never loaded |
+| **never loaded** | Of a source, that air holds no data from it | Stale; loaded and empty |
 | **coverage** | The region a source describes completely | Test coverage (say "test coverage") |
 
 ## Acceptance Tests

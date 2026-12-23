@@ -1,13 +1,24 @@
 ## Findings
 
-Measured 2026-12-23 on every record of the FAA's ArcGIS layers `Class_Airspace` (6,041) and `Special_Use_Airspace` (1,545), both last edited 2026-10-29, and on NASR's `aixm5.0.zip` for the 2026-11-26 edition. **[Client]** marks what changes what a client is told, for the owner to confirm.
+Measured 2026-12-23 on every record of the FAA's ArcGIS layers `Class_Airspace` (6,041) and `Special_Use_Airspace` (1,545), both last edited 2026-10-29, and on NASR's `aixm5.0.zip` for the 2026-11-26 edition.
+
+### Decision: deferred
+
+**Class and special use airspace aren't served for now, from ArcGIS or AIXM, with or without a margin.** Told on 2026-12-23 of the ArcGIS polygons and the 60 m margin proposed here, the owner said: "but then we'd be serving estimations rather than true boundaries. I'd rather not serve this data than serve it poorly. Let's defer for now".
+
+- **What would reopen it:** a source with true boundaries. It would need real arcs, corners that match the legal text, and a stated rule for long straight edges.
+- **Not checked yet:** the FAA's CIFP (class B, C and D and special use airspace, no class E listed) and the legal text itself.
+- **air-1md.6 and air-1md.8 wait on that source.** The margin, straight-edge and FAA-report beads proposed here earlier are withdrawn.
+- **While it's deferred, an answer must say it doesn't cover class or special use airspace.** Leaving them out silently would read as clear airspace (Safety Rules, "Unknown is never empty").
+
+The measurements below stand. The source comparison and margin are kept as evidence, not as a plan.
 
 ### Answers
 
 - **The FAA's polygons sit less than 8 m inside the curve almost everywhere, and up to 55 m along the coast.** The FAA draws arcs with a point about every 200 m or closer. Lines 3 or 12 NM offshore have points up to about 3 km apart.
-- **Recommended source for special use airspace: ArcGIS. [Client]** AIXM does hold true arcs, but its shapes match the FAA's own legal text less well.
-- **Recommended margin: 60 m outward on both layers. [Client]** It covers every chord measured.
-- **The margin doesn't cover two larger errors:** long straight lines (up to 1.8 km special use, 3.1 km class) and 12 airspaces where ArcGIS leaves out a corner their legal text names.
+- **Neither source gives true boundaries.** AIXM holds true arcs, but its shapes match the FAA's own legal text less well than ArcGIS's.
+- **A 60 m outward margin would cover every chord measured,** by overstating every edge.
+- **It wouldn't cover two larger errors:** long straight lines (up to 1.8 km special use, 3.1 km class) and 12 airspaces where ArcGIS leaves out a corner their legal text names.
 
 ### Chord error
 
@@ -42,7 +53,7 @@ Some legal descriptions contradict themselves: the stated radius doesn't pass th
 
 Of 295 arcs outside exclusions, ArcGIS is inside AIXM by more than 10 m on 37, 25 m on 16, 60 m on 7 and 100 m on 4. The worst are A-632E (316 m), Ada West MOA (198 m), A-632D (142 m) and A-371 (123 m). Neither source is plainly right.
 
-### Why ArcGIS for special use airspace
+### ArcGIS and AIXM compared, for special use airspace
 
 | | ArcGIS | AIXM 5.0 |
 |---|---|---|
@@ -63,42 +74,25 @@ Of 295 arcs outside exclusions, ArcGIS is inside AIXM by more than 10 m on 37, 2
 - **Its positions are longitude first** (CRS84), not latitude first as this bead expects.
 - It covers special use airspace only, so it can't check class airspace.
 
-### Margin
+### The margin that was proposed
 
-- **60 m outward, on every polygon from both layers. [Client]** The worst chord measured is 54.6 m, and the longest chord spacing found (3.2 km at 12 NM) would give 59 m.
+- **60 m outward, on every polygon from both layers.** The worst chord measured is 54.6 m, and the longest chord spacing found (3.2 km at 12 NM) would give 59 m.
 - 10 m would do for all but about 83 coastal records. One number is simpler, and it also covers 288 of the 295 arcs above.
 - **The cost:** every edge overstates its airspace by up to 60 m (200 ft), so two neighbours overlap by up to 120 m.
 - **`EXCLUSION=1` records grow outward too,** because air-1md.1 found they are airspace that remains. Its 15 records at 0–0 ft mean nothing remains: leave them out as it rules, without growing or subtracting them.
 - Grow in metres, not degrees. simplefeatures, which air-d1x.3 already names, has a pure Go `Buffer`.
 - TFRs don't need this margin where they are built from their own circles and arcs.
 
-### What the margin doesn't cover
+### What a margin wouldn't cover
 
-**Long straight lines. [Client]** GeoJSON draws a line straight in longitude and latitude; the shortest path on the ground bows toward the pole. The text says only "to lat., long.", and the FAA's own data is inconsistent: of 1,158 long special use edges I could compare, ArcGIS follows the straight line on 949, the great circle on 126 and neither on 83.
+**Long straight lines.** GeoJSON draws a line straight in longitude and latitude; the shortest path on the ground bows toward the pole. The text says only "to lat., long.", and the FAA's own data is inconsistent: of 1,158 long special use edges I could compare, ArcGIS follows the straight line on 949, the great circle on 126 and neither on 83.
 
 | Layer | Edges where the two differ by over 60 m | Records | Worst |
 |---|---|---|---|
 | `Special_Use_Airspace` | 556 | 295 | 1.8 km |
 | `Class_Airspace` | 1,147 | 288 | 3.1 km |
 
-Recommended: where they differ by more than the margin, take in both lines.
-
-**Corners ArcGIS leaves out. [Client]** In 12 airspaces, a corner that the legal text names and AIXM has lies 0.2 to 1.7 km outside the ArcGIS polygon: Beaufort 1 MOA, Powder River 1C High and Low MOA, R-2901C, R-2907B, R-4007, R-4813A and B, Stony B MOA, W-148A and B, and W-228A. I didn't find out why. Several are where a straight side meets an arc or a shoreline. Recommended: report them to the FAA, and state the gap until it answers.
-
-### For the owner to confirm
-
-1. ArcGIS as the source for special use airspace.
-2. A 60 m outward margin on class and special use airspace.
-3. Taking in both lines where a long straight edge is ambiguous.
-4. Reporting the 12 airspaces with missing corners to the FAA.
-
-### Beads to file
-
-- **Grow a polygon-only lateral boundary outward by a named margin** (P1, under air-d1x; blocks air-1md.6 and air-1md.8). The original lies wholly inside the result; the margin is in metres at any latitude; holes shrink; a result crossing the antimeridian is cut (RFC 7946 §3.1.9).
-- **Take in both readings of a long straight edge** (P2, under air-d1x; after item 3). Applies where the straight line and the great circle differ by more than the margin.
-- **Report the missing corners of 12 special use airspaces to the FAA** (P2, `human`).
-
-**air-1md.8, additions to its scope:** the source is ArcGIS `Special_Use_Airspace`; apply the 60 m margin; serve `EXCLUSION=1` records as air-1md.1 rules. AIXM isn't loaded, so no zip or GML beads are needed.
+**Corners ArcGIS leaves out.** In 12 airspaces, a corner that the legal text names and AIXM has lies 0.2 to 1.7 km outside the ArcGIS polygon: Beaufort 1 MOA, Powder River 1C High and Low MOA, R-2901C, R-2907B, R-4007, R-4813A and B, Stony B MOA, W-148A and B, and W-228A. I didn't find out why. Several are where a straight side meets an arc or a shoreline.
 
 ### Not verified
 

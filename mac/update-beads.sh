@@ -59,6 +59,15 @@ note() { # bead, text
   esac
 }
 
+# Files a bead unless one already has this title.
+file() { # title, then bd create's flags
+  local title=$1
+  shift
+  if [ -z "$(bd list --all --limit 0 --json | jq -r --arg t "$title" '.[] | select(.title == $t) | .id')" ]; then
+    bd create "$title" --actor orchestrator "$@"
+  fi
+}
+
 # Puts a bead aside until the owner takes it up again.
 defer() { # bead, reason
   if [ "$(field "$1" status)" = open ]; then
@@ -75,6 +84,7 @@ for bead in air-d1x.6 air-d1x.3 air-rdl air-d1x.1; do claim "$bead"; done
 
 findings air-1md.1
 findings air-1md.2
+findings air-1md.3
 findings air-1md.16
 
 note air-d1x.5 "D1 can change what a client is told: times our own code forgets to set read as possibly in effect. See decisions/air-d1x.5.md."
@@ -85,6 +95,16 @@ note air-ja0.1 "air-1md.16's findings give the text for the gap (Q4). The owner 
 note air-1md.4 "The findings of air-1md.1 (editions), air-1md.2 (a suggested minimum of 20 TFRs) and air-1md.3 bear on this."
 note air-1md.5 "air-1md.1's findings, For other beads, cover the shared quota, back-off and response sizes."
 note air-1md.7 "air-1md.1's findings count the TIMESOFUSE forms; air-1md.3's say AIXM has structured schedules."
+
+if [ "$(field air-1md.3 status)" != closed ]; then
+  bd close air-1md.3 --reason "Measured. The owner deferred class and special use airspace: see its findings." --actor cloud-air-1md.3
+fi
+
+file "ui/image.test.ts leaves a hung docker running, and its container and image behind" \
+  --type bug --priority 3 --labels ui --deps discovered-from:air-q7p \
+  --description "A docker call that hangs fails its test at 60 s, but the docker process keeps running, and so may its container and image (air-q7p's handover)." \
+  --acceptance "- A docker call that never exits fails its test within the test's limit and leaves no docker process, container or image behind, shown by hand.
+- make -C ui image-check passes."
 
 # The owner, 2026-12-23, on the ArcGIS boundaries: "we'd be serving estimations rather than
 # true boundaries. I'd rather not serve this data than serve it poorly. Let's defer for now".

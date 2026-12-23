@@ -138,8 +138,9 @@ coordinator at the orchestrator's request. The briefs hold, with these differenc
   log isn't in the mailbox.
 - **The merging agent** is another thread, one at a time. It fetches the branch from GitHub
   and follows `docs/briefs/merger.md` from there. It works in the container's own checkout,
-  so it has no worktrees or scratch directories to remove, and deletes the bead's cloud
-  branch once it has landed. Only `gh api` works there, so it starts the check with
+  so it has no worktrees or scratch directories to remove. GitHub refuses to delete a
+  branch from there, so the Mac deletes the `queue/<bead>` and cloud branches. Only
+  `gh api` works there, so it starts the check with
   `gh api -X POST repos/{owner}/{repo}/actions/workflows/check.yml/dispatches`.
 - **The beads are read-only in the cloud,** since GitHub refuses `bd dolt push` from there.
   Instead of checking a bead's status, claiming, noting or closing it, an agent gives the

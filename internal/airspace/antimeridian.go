@@ -45,7 +45,7 @@ func turnBack(shape geom.Geometry, degrees float64) geom.Geometry {
 	})
 }
 
-// polygonsIn leaves out the points and lines where a shape only touches the antimeridian.
+// polygonsIn leaves out the points and lines where two shapes only touch.
 func polygonsIn(shape geom.Geometry) []geom.Polygon {
 	var polygons []geom.Polygon
 	for _, part := range shape.Dump() {

@@ -55,12 +55,33 @@ func (s *schemaSuite) TestASearchByLateralBoundaryHasASpatialIndex() {
 	s.Require().Contains(strings.Join(plan, "\n"), "Index Cond: (lateral_boundary && ")
 }
 
-// No search would find an airspace without one.
-func (s *schemaSuite) TestAnAirspaceWithoutALateralBoundaryIsRefused() {
-	_, err := s.connection.Exec(s.T().Context(), "INSERT INTO airspaces (id) VALUES ('no boundary')")
+func (s *schemaSuite) TestReadingASourcesAirspacesHasAnIndex() {
+	_, err := s.connection.Exec(s.T().Context(), "SET enable_seqscan = off")
+	s.Require().NoError(err)
 
-	refusal, isRefusal := errors.AsType[*pgconn.PgError](err)
-	s.Require().True(isRefusal, "%v", err)
-	s.Require().Equal("23502", refusal.Code) // not_null_violation
-	s.Require().Equal("lateral_boundary", refusal.ColumnName)
+	rows, err := s.connection.Query(s.T().Context(),
+		"EXPLAIN SELECT id FROM airspaces WHERE source = 'faa-tfr'")
+	s.Require().NoError(err)
+	plan, err := pgx.CollectRows(rows, pgx.RowTo[string])
+
+	s.Require().NoError(err)
+	s.Require().Contains(strings.Join(plan, "\n"), "Index Cond: (source = ")
+}
+
+func (s *schemaSuite) TestARowWithoutWhatEveryReadNeedsIsRefused() {
+	for column, insert := range map[string]string{
+		"lateral_boundary": "INSERT INTO airspaces (source, id, details) VALUES ('faa-tfr', '1', '{}')",
+		"details": `INSERT INTO airspaces (source, id, lateral_boundary)
+			VALUES ('faa-tfr', '1', ST_GeomFromText('MULTIPOLYGON EMPTY', 4326))`,
+		"last_check": "INSERT INTO snapshots (source) VALUES ('faa-tfr')",
+	} {
+		s.Run(column, func() {
+			_, err := s.connection.Exec(s.T().Context(), insert)
+
+			refusal, isRefusal := errors.AsType[*pgconn.PgError](err)
+			s.Require().True(isRefusal, "%v", err)
+			s.Require().Equal("23502", refusal.Code) // not_null_violation
+			s.Require().Equal(column, refusal.ColumnName)
+		})
+	}
 }

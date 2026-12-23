@@ -73,6 +73,11 @@ func NewEditionLoad(edition, instant time.Time) (Load, error) {
 	return Load{edition: edition, lastCheck: instant}, nil
 }
 
+// Edition returns when the load's edition took effect, or false for a load without one.
+func (l Load) Edition() (time.Time, bool) { return l.edition, !l.edition.IsZero() }
+
+func (l Load) LastCheck() time.Time { return l.lastCheck }
+
 // ConfirmedAt returns the load once its source has said, as with a 304, that its data hasn't
 // changed since.
 func (l Load) ConfirmedAt(instant time.Time) Load {

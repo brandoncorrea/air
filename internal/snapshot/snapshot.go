@@ -29,6 +29,8 @@ func New(load airspace.Load, airspaces []airspace.Airspace) Snapshot {
 	return Snapshot{load: load, airspaces: inOrder, boxes: boxes}
 }
 
+func (s Snapshot) Load() airspace.Load { return s.load }
+
 func (s Snapshot) Airspaces() iter.Seq[airspace.Airspace] { return slices.Values(s.airspaces) }
 
 func (s Snapshot) repeatsAnID() bool {

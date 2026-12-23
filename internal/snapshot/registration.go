@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"bwawan.com/air/internal/airspace"
 )
@@ -19,6 +20,65 @@ type Registration struct {
 	// a fifth of them. Swap checks neither.
 	MinimumCount    int
 	ShrinkThreshold float64
+}
+
+// Registry is the sources registered with a store. Every store asks it what to answer from and
+// what to hold, so that no two differ.
+type Registry struct {
+	registrations map[airspace.Source]Registration // never changes once NewRegistry returns
+}
+
+func NewRegistry(registrations ...Registration) (Registry, error) {
+	registry := Registry{registrations: map[airspace.Source]Registration{}}
+
+	var problems []error
+	for _, registration := range registrations {
+		for _, problem := range registry.register(registration) {
+			problems = append(problems, fmt.Errorf("register %q: %w", registration.Source, problem))
+		}
+	}
+	if len(problems) > 0 {
+		return Registry{}, errors.Join(problems...)
+	}
+	return registry, nil
+}
+
+func (r Registry) register(registration Registration) []error {
+	problems := registration.problems()
+	if _, isRegistered := r.registrations[registration.Source]; isRegistered {
+		problems = append(problems, errors.New("source is already registered"))
+	}
+	r.registrations[registration.Source] = registration
+	return problems
+}
+
+// CheckFresh fails with ErrStale or ErrNeverLoaded unless last, the load a store holds from
+// source, is fresh now.
+func (r Registry) CheckFresh(source airspace.Source, last airspace.Load) error {
+	registration, isRegistered := r.registrations[source]
+	if !isRegistered {
+		return ErrNeverLoaded
+	}
+	switch last.FreshnessAt(time.Now(), registration.MaximumAge) {
+	case airspace.Fresh:
+		return nil
+	case airspace.Stale:
+		return ErrStale
+	case airspace.NeverLoaded:
+	}
+	return ErrNeverLoaded
+}
+
+// CheckSwap refuses a source nobody registered, and a load dated in the future, like that of
+// an edition that hasn't taken effect.
+func (r Registry) CheckSwap(source airspace.Source, next airspace.Load) error {
+	if _, isRegistered := r.registrations[source]; !isRegistered {
+		return errors.New("source isn't registered")
+	}
+	if next.IsAheadOf(time.Now()) {
+		return errors.New("snapshot's load is dated in the future")
+	}
+	return nil
 }
 
 func (r Registration) problems() []error {

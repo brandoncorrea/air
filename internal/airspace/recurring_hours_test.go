@@ -203,6 +203,41 @@ func TestRecurringHoursKeepTheirDaysWhenTheCallersSliceChanges(t *testing.T) {
 	require.Equal(t, airspace.InEffect, stateAt(schedule, clock(friday, 12, 0)))
 }
 
+func TestRecurringHoursSayTheirZoneHoursAndDays(t *testing.T) {
+	overnight := hours(t, "22:15", "24:00")
+
+	recurring := newRecurringHours(t, loadZone(t, "America/Denver"), overnight, time.Friday, time.Sunday)
+
+	require.Equal(t, "America/Denver", recurring.ZoneName())
+	require.Equal(t, overnight, recurring.Hours())
+	require.Equal(t, []time.Weekday{time.Friday, time.Sunday}, recurring.Days())
+}
+
+func TestRecurringHoursKeepTheirDaysWhenTheOnesTheyReturnedChange(t *testing.T) {
+	recurring := newRecurringHours(t, time.UTC, hours(t, "08:00", "22:00"), time.Friday)
+
+	recurring.Days()[0] = time.Monday
+
+	require.Equal(t, []time.Weekday{time.Friday}, recurring.Days())
+}
+
+func TestATimeOfDaySaysWhatAClockShows(t *testing.T) {
+	for name, tc := range map[string]struct{ hour, minute int }{
+		"a time between two hours":     {22, 15},
+		"the midnight that ends a day": {24, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			shown, err := airspace.NewTimeOfDay(tc.hour, tc.minute)
+			require.NoError(t, err)
+
+			hour, minute := shown.Clock()
+
+			require.Equal(t, tc.hour, hour)
+			require.Equal(t, tc.minute, minute)
+		})
+	}
+}
+
 func TestATimeNoClockShowsIsRejected(t *testing.T) {
 	for name, tc := range map[string]struct {
 		hour, minute int

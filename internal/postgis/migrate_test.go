@@ -37,7 +37,7 @@ func TestInstancesThatStartAtOnceMigrateADatabaseOnce(t *testing.T) {
 	// Goose keeps two instances apart on a database it has never seen, but not on this one,
 	// which it has, and which is behind.
 	_, err := postgistest.Connect(t, database).Exec(t.Context(),
-		"DROP TABLE airspaces; DELETE FROM goose_db_version WHERE version_id > 0")
+		"DROP TABLE airspaces, snapshots; DELETE FROM goose_db_version WHERE version_id > 0")
 	require.NoError(t, err)
 
 	var instances sync.WaitGroup

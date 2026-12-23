@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/peterstace/simplefeatures/geom"
 	"github.com/stretchr/testify/require"
 
 	"bwawan.com/air/internal/airspace"
@@ -28,6 +29,25 @@ func TestWindsExteriorsCounterclockwiseAndHolesClockwise(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, []airspace.Polygon{rightHanded, islandToItsEast(t)}, boundary.Polygons())
+}
+
+func TestALateralBoundaryIsTheSameReadBackFromWKB(t *testing.T) {
+	// No decimal of six places, nor a float32, holds these.
+	third := airspace.Polygon{ring(t, -100.0/3, 10.0/3, -30, 10.0/3, -30, 5, -100.0/3, 10.0/3)}
+	boundary := newBoundary(t, restrictedAreaWithAHole(t), third)
+
+	readBack, err := airspace.LateralBoundaryFromWKB(boundary.WKB())
+
+	require.NoError(t, err)
+	require.Equal(t, boundary, readBack)
+}
+
+func TestRejectsWKBThatHoldsNoLateralBoundary(t *testing.T) {
+	_, err := airspace.LateralBoundaryFromWKB(newBoundary(t, islandToItsEast(t)).WKB()[:20])
+	require.ErrorContains(t, err, "read a lateral boundary from WKB: ")
+
+	_, err = airspace.LateralBoundaryFromWKB(geom.NewPoint(geom.Coordinates{}).AsBinary())
+	require.EqualError(t, err, "read a lateral boundary from WKB: it holds a Point")
 }
 
 func TestKeepsALateralBoundaryWhenItsPolygonsAreLaterChanged(t *testing.T) {

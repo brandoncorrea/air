@@ -66,6 +66,24 @@ func (b LateralBoundary) Polygons() []Polygon {
 	return fromMultiPolygon(b.polygons)
 }
 
+// WKB is the boundary in OGC's well-known binary, which keeps every coordinate exactly.
+func (b LateralBoundary) WKB() []byte { return b.polygons.AsBinary() }
+
+// LateralBoundaryFromWKB reads back what WKB wrote. It doesn't check the boundary's inside
+// again, which costs too much to do on each read, so never give it a source's data.
+func LateralBoundaryFromWKB(wkb []byte) (LateralBoundary, error) {
+	geometry, err := geom.UnmarshalWKB(wkb, geom.NoValidate{})
+	if err != nil {
+		return LateralBoundary{}, fmt.Errorf("read a lateral boundary from WKB: %w", err)
+	}
+	polygons, isMultiPolygon := geometry.AsMultiPolygon()
+	if !isMultiPolygon {
+		return LateralBoundary{}, fmt.Errorf(
+			"read a lateral boundary from WKB: it holds a %s", geometry.Type())
+	}
+	return LateralBoundary{polygons: polygons}, nil
+}
+
 func (b LateralBoundary) isUnset() bool { return b.polygons.IsEmpty() }
 
 func (l BoundarySizeLimits) orDefaults() BoundarySizeLimits {

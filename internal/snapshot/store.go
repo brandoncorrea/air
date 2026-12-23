@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"sync/atomic"
-	"time"
 
 	"bwawan.com/air/internal/airspace"
 )
@@ -21,38 +20,23 @@ var ErrRepeatedID = errors.New("two airspaces share an ID")
 
 // Store holds the last snapshot of each source registered with it. Goroutines can share one.
 type Store struct {
-	sources map[airspace.Source]*heldSource // never changes once NewStore returns
-}
-
-type heldSource struct {
-	registration Registration
-	last         atomic.Pointer[Snapshot]
+	registry Registry
+	last     map[airspace.Source]*atomic.Pointer[Snapshot] // no key changes once NewStore returns
 }
 
 func NewStore(registrations ...Registration) (*Store, error) {
-	store := &Store{sources: map[airspace.Source]*heldSource{}}
-
-	var problems []error
-	for _, registration := range registrations {
-		for _, problem := range store.register(registration) {
-			problems = append(problems, fmt.Errorf("register %q: %w", registration.Source, problem))
-		}
+	registry, err := NewRegistry(registrations...)
+	if err != nil {
+		return nil, err
 	}
-	if len(problems) > 0 {
-		return nil, errors.Join(problems...)
+
+	store := &Store{registry: registry, last: map[airspace.Source]*atomic.Pointer[Snapshot]{}}
+	for _, registration := range registrations {
+		last := new(atomic.Pointer[Snapshot])
+		last.Store(&Snapshot{}) // whose zero load reads as never loaded
+		store.last[registration.Source] = last
 	}
 	return store, nil
-}
-
-func (s *Store) register(registration Registration) []error {
-	problems := registration.problems()
-	if _, isRegistered := s.sources[registration.Source]; isRegistered {
-		problems = append(problems, errors.New("source is already registered"))
-	}
-	held := &heldSource{registration: registration}
-	held.last.Store(&Snapshot{}) // whose zero load reads as never loaded
-	s.sources[registration.Source] = held
-	return problems
 }
 
 // Read returns the last snapshot of source, and fails with ErrStale or ErrNeverLoaded unless
@@ -69,23 +53,14 @@ func (s *Store) read(ctx context.Context, source airspace.Source) (Snapshot, err
 	if err := ctx.Err(); err != nil {
 		return Snapshot{}, err
 	}
-	held, isRegistered := s.sources[source]
-	if !isRegistered {
-		return Snapshot{}, ErrNeverLoaded
+	var last Snapshot
+	if held, isRegistered := s.last[source]; isRegistered {
+		last = *held.Load()
 	}
-	return held.read()
-}
-
-func (h *heldSource) read() (Snapshot, error) {
-	last := h.last.Load()
-	switch last.load.FreshnessAt(time.Now(), h.registration.MaximumAge) {
-	case airspace.Fresh:
-		return *last, nil
-	case airspace.Stale:
-		return Snapshot{}, ErrStale
-	case airspace.NeverLoaded:
+	if err := s.registry.CheckFresh(source, last.load); err != nil {
+		return Snapshot{}, err
 	}
-	return Snapshot{}, ErrNeverLoaded
+	return last, nil
 }
 
 // Swap replaces the last snapshot of source with next, whole. It refuses one whose load is
@@ -96,16 +71,12 @@ func (s *Store) Swap(ctx context.Context, source airspace.Source, next Snapshot)
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("swap %q: %w", source, err)
 	}
-	held, isRegistered := s.sources[source]
-	if !isRegistered {
-		return fmt.Errorf("swap %q: source isn't registered", source)
-	}
-	if next.load.IsAheadOf(time.Now()) {
-		return fmt.Errorf("swap %q: snapshot's load is dated in the future", source)
+	if err := s.registry.CheckSwap(source, next.load); err != nil {
+		return fmt.Errorf("swap %q: %w", source, err)
 	}
 	if next.repeatsAnID() {
 		return fmt.Errorf("swap %q: %w", source, ErrRepeatedID)
 	}
-	held.last.Store(&next)
+	s.last[source].Store(&next)
 	return nil
 }

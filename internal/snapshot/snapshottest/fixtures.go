@@ -2,6 +2,7 @@
 package snapshottest
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -34,6 +35,26 @@ func UASRestrictions(t testing.TB) snapshot.Registration {
 	return registration
 }
 
+// Cycle is how long each edition of ClassAirspace is in effect.
+const Cycle = 28 * 24 * time.Hour //nomutant:arithmetic-base test support: each store's tests cover it
+
+// ClassAirspace is a source that publishes an edition each Cycle.
+func ClassAirspace(t testing.TB) snapshot.Registration {
+	t.Helper()
+	registration := TFRs(t)
+	registration.Source = "faa-class-airspace"
+	registration.MaximumAge = airspace.NewCycleMaximumAge(2*Cycle, Cycle) //nomutant:arithmetic-base test support: each store's tests cover it
+	return registration
+}
+
+// EditionLoad loads an edition the moment it takes effect.
+func EditionLoad(t testing.TB, edition time.Time) airspace.Load {
+	t.Helper()
+	load, err := airspace.NewEditionLoad(edition, edition)
+	require.NoError(t, err)
+	return load
+}
+
 // StadiumTFR takes effect in an hour, for four hours. It lies over Virginia unless polygons
 // say where.
 func StadiumTFR(
@@ -57,6 +78,16 @@ func StadiumTFR(
 	return tfr
 }
 
+// StadiumTFRs differ only in their source's identifiers.
+func StadiumTFRs(t testing.TB, sourceIdentifiers ...string) []airspace.Airspace {
+	t.Helper()
+	var tfrs []airspace.Airspace
+	for _, sourceIdentifier := range sourceIdentifiers {
+		tfrs = append(tfrs, StadiumTFR(t, sourceIdentifier))
+	}
+	return tfrs
+}
+
 // BaseRestriction stands over a military base in Virginia.
 func BaseRestriction(t testing.TB, sourceIdentifier string) airspace.Airspace {
 	t.Helper()
@@ -71,6 +102,16 @@ func BaseRestriction(t testing.TB, sourceIdentifier string) airspace.Airspace {
 	}, loadedNow("faa-uas-restrictions", sourceIdentifier))
 	require.NoError(t, err)
 	return restriction
+}
+
+// SourceIdentifiers are sorted, since a snapshot orders its airspaces by ID.
+func SourceIdentifiers(s snapshot.Snapshot) []string {
+	var identifiers []string
+	for a := range s.Airspaces() {
+		identifiers = append(identifiers, a.Provenance().SourceIdentifier)
+	}
+	slices.Sort(identifiers)
+	return identifiers
 }
 
 func loadedNow(source airspace.Source, sourceIdentifier string) airspace.Provenance {

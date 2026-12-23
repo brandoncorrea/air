@@ -47,6 +47,13 @@ func NewWindow(start time.Time, end End) (Window, error) {
 	return Window{start: start, end: end}, nil
 }
 
+func (w Window) Start() time.Time { return w.start }
+
+func (w Window) End() End { return w.end }
+
+// Instant returns false for a window that lasts until further notice.
+func (e End) Instant() (time.Time, bool) { return e.at, e.kind == atInstant }
+
 func requireStartAndEnd(start time.Time, end End) error {
 	var missing []error
 	if start.IsZero() {

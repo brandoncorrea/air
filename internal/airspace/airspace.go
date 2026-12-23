@@ -5,6 +5,7 @@ import "errors"
 // Airspace is one defined region of the airspace, and where its data came from.
 type Airspace struct {
 	id                    ID
+	distinguisher         string
 	kind                  Kind
 	lateralBoundary       LateralBoundary
 	verticalLimits        VerticalLimits
@@ -37,6 +38,7 @@ func New(definition Definition, provenance Provenance) (Airspace, error) {
 	}
 	return Airspace{
 		id:                    newID(provenance.Source, provenance.SourceIdentifier, definition.Distinguisher),
+		distinguisher:         definition.Distinguisher,
 		kind:                  definition.Kind,
 		lateralBoundary:       definition.LateralBoundary,
 		verticalLimits:        definition.VerticalLimits,
@@ -48,6 +50,9 @@ func New(definition Definition, provenance Provenance) (Airspace, error) {
 }
 
 func (a Airspace) ID() ID { return a.id }
+
+// Distinguisher is the part of the ID that its provenance doesn't hold.
+func (a Airspace) Distinguisher() string { return a.distinguisher }
 
 func (a Airspace) Kind() Kind { return a.kind }
 

@@ -39,6 +39,10 @@ func NewSchedule(otherTimes EffectState, periods ...Period) (Schedule, error) {
 	return Schedule{periods: slices.Clone(periods), otherTimes: otherTimes}, nil
 }
 
+func (s Schedule) Periods() []Period { return slices.Clone(s.periods) }
+
+func (s Schedule) OtherTimes() EffectState { return s.otherTimes }
+
 func EffectStateAt(effectiveWindow Window, schedule Schedule, instant time.Time) EffectState {
 	if !effectiveWindow.contains(instant) {
 		return NotInEffect

@@ -109,6 +109,25 @@ func TestALoadKeepsWallClockTimesAlone(t *testing.T) {
 		airspace.NewLoad(wallClockNow).ConfirmedAt(now))
 }
 
+func TestALoadSaysItsEditionAndWhenItsSourceWasLastChecked(t *testing.T) {
+	edition := time.Now().UTC().Add(-day)
+	lastCheck := edition.Add(time.Hour)
+	load, err := airspace.NewEditionLoad(edition, lastCheck)
+	require.NoError(t, err)
+
+	loadedEdition, hasEdition := load.Edition()
+
+	require.True(t, hasEdition)
+	require.Equal(t, edition, loadedEdition)
+	require.Equal(t, lastCheck, load.LastCheck())
+}
+
+func TestALoadFromASourceThatPublishesNoEditionsHasNone(t *testing.T) {
+	_, hasEdition := airspace.NewLoad(time.Now()).Edition()
+
+	require.False(t, hasEdition)
+}
+
 func TestRejectsALoadWithoutAnEditionThatHasTakenEffect(t *testing.T) {
 	newYork := time.FixedZone("EST", -5*60*60)
 	loadedAt := time.Date(2026, time.December, 23, 7, 0, 0, 0, newYork)

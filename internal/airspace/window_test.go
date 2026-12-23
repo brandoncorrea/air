@@ -61,3 +61,23 @@ func TestAWindowHoldsItsInstantsInUTC(t *testing.T) {
 		newWindow(t, start, airspace.EndsAt(end)),
 		newWindow(t, start.In(central), airspace.EndsAt(end.In(central))))
 }
+
+func TestAWindowSaysWhenItStartsAndEnds(t *testing.T) {
+	start := time.Now().UTC()
+	end := start.Add(time.Hour)
+
+	window := newWindow(t, start, airspace.EndsAt(end))
+
+	endsAt, hasEnd := window.End().Instant()
+	require.Equal(t, start, window.Start())
+	require.True(t, hasEnd)
+	require.Equal(t, end, endsAt)
+}
+
+func TestAWindowUntilFurtherNoticeHasNoInstantItEndsAt(t *testing.T) {
+	window := newWindow(t, time.Now(), airspace.UntilFurtherNotice())
+
+	_, hasEnd := window.End().Instant()
+
+	require.False(t, hasEnd)
+}

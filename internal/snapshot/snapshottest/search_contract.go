@@ -17,8 +17,12 @@ import (
 
 // SearchedStore is what TestSearch needs of a store.
 type SearchedStore interface {
-	Swap(ctx context.Context, source airspace.Source, next snapshot.Snapshot) error
+	swapper
 	Search(ctx context.Context, query snapshot.Query) iter.Seq2[airspace.Airspace, error]
+}
+
+type swapper interface {
+	Swap(ctx context.Context, source airspace.Source, next snapshot.Snapshot) error
 }
 
 // NewStore returns an empty store that knows each registered source.
@@ -207,7 +211,7 @@ func failsUnlessFresh(t *testing.T, newStore NewStore) {
 }
 
 func load(
-	t *testing.T, store SearchedStore, source airspace.Source, airspaces ...airspace.Airspace,
+	t *testing.T, store swapper, source airspace.Source, airspaces ...airspace.Airspace,
 ) {
 	t.Helper()
 	require.NoError(t, store.Swap(t.Context(), source,

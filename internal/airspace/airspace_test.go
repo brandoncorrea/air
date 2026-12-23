@@ -11,11 +11,13 @@ import (
 
 func TestAnAirspaceKeepsItsDefinitionAndProvenance(t *testing.T) {
 	definition := stadiumTFR(t)
+	definition.Distinguisher = "Area B"
 	provenance := loadedToday()
 
 	tfr := newAirspace(t, definition, provenance)
 
 	verticalLimits, hasVerticalLimits := tfr.VerticalLimits()
+	require.Equal(t, definition.Distinguisher, tfr.Distinguisher())
 	require.Equal(t, definition.Kind, tfr.Kind())
 	require.Equal(t, definition.LateralBoundary, tfr.LateralBoundary())
 	require.True(t, hasVerticalLimits)

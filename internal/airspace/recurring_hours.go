@@ -42,6 +42,10 @@ func NewTimeOfDay(hour, minute int) (TimeOfDay, error) {
 	return TimeOfDay{sinceMidnight: sinceMidnight}, nil
 }
 
+func (t TimeOfDay) Clock() (hour, minute int) {
+	return int(t.sinceMidnight / time.Hour), int(t.sinceMidnight % time.Hour / time.Minute)
+}
+
 func NewRecurringHours(zoneName string, hours Hours, days ...time.Weekday) (RecurringHours, error) {
 	zone, err := loadZone(zoneName)
 	if err != nil {
@@ -56,6 +60,12 @@ func NewRecurringHours(zoneName string, hours Hours, days ...time.Weekday) (Recu
 	}
 	return RecurringHours{zone: zone, hours: hours, days: slices.Clone(days)}, nil
 }
+
+func (r RecurringHours) ZoneName() string { return r.zone.String() }
+
+func (r RecurringHours) Hours() Hours { return r.hours }
+
+func (r RecurringHours) Days() []time.Weekday { return slices.Clone(r.days) }
 
 func loadZone(name string) (*time.Location, error) {
 	// LoadLocation answers these with UTC and with this machine's zone.

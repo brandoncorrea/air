@@ -107,6 +107,27 @@ func TestAScheduleKeepsItsPeriodsWhenTheCallersSliceChanges(t *testing.T) {
 	require.Equal(t, airspace.InEffect, stateAt(schedule, clock(today, 9, 30)))
 }
 
+func TestAScheduleSaysItsPeriodsAndItsStateAtOtherTimes(t *testing.T) {
+	today := startOfToday()
+	morning := newWindow(t, clock(today, 9, 0), airspace.EndsAt(clock(today, 10, 0)))
+	weekdays := newRecurringHours(t, time.UTC, hours(t, "08:00", "22:00"), mondayToFriday()...)
+
+	schedule := newSchedule(t, airspace.NotInEffect, morning, weekdays)
+
+	require.Equal(t, []airspace.Period{morning, weekdays}, schedule.Periods())
+	require.Equal(t, airspace.NotInEffect, schedule.OtherTimes())
+}
+
+func TestAScheduleKeepsItsPeriodsWhenTheOnesItReturnedChange(t *testing.T) {
+	today := startOfToday()
+	morning := newWindow(t, clock(today, 9, 0), airspace.EndsAt(clock(today, 10, 0)))
+	schedule := newSchedule(t, airspace.NotInEffect, morning)
+
+	schedule.Periods()[0] = newWindow(t, clock(today, 15, 0), airspace.EndsAt(clock(today, 16, 0)))
+
+	require.Equal(t, []airspace.Period{morning}, schedule.Periods())
+}
+
 // continuous is the schedule of an airspace in effect throughout its effective window.
 func continuous(t *testing.T) airspace.Schedule {
 	t.Helper()

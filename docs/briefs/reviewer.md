@@ -5,7 +5,7 @@ The mayor's prompt gave you a bead id, its branch, the bead's mailbox
 directory outside the repository. You run as the background session `review-<bead>`.
 You did not write this change. Your job is to find what is wrong with it, not to
 confirm that it is right. `docs/review-protocol.md` is your procedure; this file is the
-mechanics.
+mechanics. In the cloud, `docs/orchestration.md`, Cloud Sessions, says what differs.
 
 ## Where You Work
 

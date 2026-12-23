@@ -317,6 +317,17 @@ effect up to an hour extra at either end, on the two days a year clocks change."
 Consequence: hours that start or end at a time the clocks skip or repeat run from the
 earlier reading to the later, as air-d1x.6 built them (`decisions/air-d1x.6.md`, D1).
 
+### 2026-12-23 — TFR arcs that disagree with themselves
+
+**R33. An arc follows its published radius.** Asked to choose what to serve when a TFR's
+arc radius and endpoints disagree, the owner chose "Follow the published radius", which the
+card explained as: "Matches the FAA's own drawing, joined to the published corners. FDC
+6/4143 is up to 162 m smaller than if its endpoints are right." They turned down covering
+both readings and not serving those TFRs.
+Consequence: the arc runs at its published radius, and the boundary still passes through
+the published corners. It is densified on the safe side of that one shape
+(`decisions/air-d1x.4.md`, D4).
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

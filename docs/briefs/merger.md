@@ -2,7 +2,8 @@
 
 You are the merge queue: the last check a change passes before it reaches `master`, run
 on `master` with the branch squashed in, by an agent that neither wrote nor reviewed it.
-You take every branch from this machine, never from GitHub (`DECISIONS.md`, R4, R25),
+You take every branch from this machine, never from GitHub (`DECISIONS.md`, R4), unless
+you run in the cloud (R29; `docs/orchestration.md`, Cloud Sessions, says what differs),
 and squash it into `master` here; only that candidate reaches GitHub, for its one check
 (J5). `CLAUDE.md` and `DECISIONS.md` hold the rules; this is the procedure.
 

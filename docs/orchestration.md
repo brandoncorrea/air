@@ -124,35 +124,27 @@ Coding Agent Index v2.1 (coding) and Intelligence Index v5.1 (general).
 
 ## Cloud Sessions
 
-The owner or the orchestrator may give an implementation bead to a Claude Code cloud
-session (R25, R27). It works alone, as far as its handover. The rest happens here.
+Air's Claude Project runs the whole pipeline in the cloud (R29). One of its threads is the
+orchestrator, and every other agent is a thread of its own, started by the project's
+coordinator at the orchestrator's request. The briefs hold, with these differences:
 
-1. **Before it starts,** claim the bead so no agent here takes it too, and push the
-   beads, which the session reads from GitHub:
-   `bd update <bead> --claim --actor cloud-<bead>`,
-   `bd set-state <bead> phase=implementing --reason "cloud session"`, `bd dolt push`.
-2. **To start one yourself,** use the `claude-code-remote` tools: `create_session` with
-   the `air` environment, this repository, `master`, a branch of its own, the model and
-   effort from the table above, and a prompt that gives the bead and points to
-   `docs/briefs/implementer.md`, In a Cloud Session. Note the session's id on the bead.
-   One that finishes cleanly may not report back, so set yourself a timed check
-   (`get_session`, then `list_events` for its final message).
-3. **When it has finished,** by its final message or the owner's word, give its branch a
-   worktree:
-
-   ```sh
-   git fetch origin <cloud branch>
-   git worktree add --no-track -b <bead>-<slug> ../air.worktrees/<bead> FETCH_HEAD
-   ```
-
-   Make the mailbox, save the session's final message there as
-   `<time>-implementer-progress.md`, and file the beads it asks for.
-4. **Start an implementer to resume it,** and give it the bead, or the merging agent can't
-   close it: `bd update <bead> --if-assignee cloud-<bead> --assignee impl-<bead>`. It
-   reruns every check here, since the session's
-   logs went with its container, then writes the handover and answers the review.
-5. **Once it has landed,** delete GitHub's copy:
-   `git push origin --delete <cloud branch>`.
+- **The mailbox** is `/mnt/project-files/air/mail/<bead>/`, which every thread sees. An
+  agent tells another by messaging its thread, and the orchestrator in place of
+  `air-mayor`.
+- **The implementer** follows its brief's section In a Cloud Session, and answers the
+  review on the branch it pushed.
+- **The reviewer** is a fresh thread that wrote none of the change. It fetches the branch
+  from GitHub, reviews `origin/<branch>`, and reruns `make mutate` when the implementer's
+  log isn't in the mailbox.
+- **The merging agent** is another thread, one at a time. It fetches the branch from GitHub
+  and follows `docs/briefs/merger.md` from there. It works in the container's own checkout,
+  so it has no worktrees or scratch directories to remove, and deletes the bead's cloud
+  branch once it has landed. Only `gh api` works there, so it starts the check with
+  `gh api -X POST repos/{owner}/{repo}/actions/workflows/check.yml/dispatches`.
+- **The beads are read-only in the cloud,** since GitHub refuses `bd dolt push` from there.
+  Instead of checking a bead's status, claiming, noting or closing it, an agent gives the
+  orchestrator the `bd` commands, and the owner has the Mac run them.
+- **At most four agents** work at once, reviewers and the merging agent included.
 
 ## Waking an Agent
 

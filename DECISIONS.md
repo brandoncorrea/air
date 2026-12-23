@@ -273,6 +273,19 @@ stopped, the owner said: "yes to both, get unhinged ready and merge air's branch
 Consequence: implementers, reviewers and a merging agent run on the Mac for those two
 beads, under the usual briefs. For anything else the factory stays stopped (R27).
 
+### 2026-12-23 — Air moves to its Claude Project
+
+**R29. Cloud agents review and merge every air bead, and R8 is lifted.** Asked "Let cloud
+agents review and merge air: just these ten beads, or from now on?", the owner chose "All
+air beads from now on", which the card explained as: "A different agent reviews each in the
+cloud, then merges to master once checks pass", for every air bead, with R8 lifted for all
+airspace beads and ready beads started "until only yours are left".
+Consequence: air's Claude Project dispatches, reviews and lands the beads in cloud
+sessions, never by the agent that wrote the change. Where R25, R27 and R28 keep reviews and
+merges on the Mac, this replaces them. The factory on the Mac stays stopped. Beads labelled
+`human` still wait for the owner, and so does whatever changes what a client is told that
+no ruling or scenario settles (`docs/orchestration.md`, Cloud Sessions).
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

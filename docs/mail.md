@@ -14,6 +14,8 @@ and cloud sessions' branches (R25).
   mkdir -p "$MAIL"
   ```
 
+  In the cloud it is `/mnt/project-files/air/mail/<bead>/` (R29).
+
 - **One file per message,** named `<time>-<role>-<kind>.md`:
   - `<time>` comes from `date -u +%Y%m%dT%H%M%SZ`, run in the command that writes the
     file (`T=$(date -u +%Y%m%dT%H%M%SZ)`). Never type a time: one typed by hand sorts

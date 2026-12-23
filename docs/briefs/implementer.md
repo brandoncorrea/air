@@ -123,7 +123,7 @@ left, and what you learned that would save the next agent reading.
 ## In a Cloud Session
 
 `CLAUDE_CODE_REMOTE=true` in your shell means you are in a cloud container, which is
-deleted once it goes idle. It has no mayor, reviewer or mailbox (R25). There, this
+deleted once it goes idle. Its reviewer is another cloud session (R29). There, this
 section replaces what the rest of this brief says about worktrees, mail and handing over:
 
 - **Work in the checkout,** on the branch the session gave you, whatever its name.
@@ -137,5 +137,8 @@ section replaces what the rest of this brief says about worktrees, mail and hand
 - **Your final message is the handover,** with what `docs/mail.md` asks of one. Before you
   send it, check that `git status -sb` shows nothing uncommitted and nothing ahead of
   the remote.
-- **Then stop pushing,** unless the owner asks: an agent on the Mac carries on from that
-  commit.
+- **Copy it to the bead's mailbox,** `/mnt/project-files/air/mail/<bead>/`, as
+  `<time>-implementer-handover.md`, with the logs of `make mutate` and any hand sweep in
+  its `files/`.
+- **Then stop pushing until the review arrives.** Answer it as When the Review Arrives
+  says, with commits on the same branch.

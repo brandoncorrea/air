@@ -127,6 +127,7 @@ note air-wx3.3 "Add !internal/**/*.sql to .dockerignore, or the image build fail
 note air-wx3.3 "Reading the 93,031-position coastline alone took 117 ms from PostGIS, over the 100 ms a request may take (air-wx3.2)."
 note air-wx3.3 "Refuse an empty connection string: postgis.Migrate(\"\") connects to the machine's default Postgres (air-wx3.1, review)."
 note air-wx3.2 "The airspaces table has only an ID and a lateral boundary, and its migration can still be edited (decisions/air-wx3.1.md, D4)."
+note air-wx3.4 "Measure with schedules: reading 1,000 airspaces takes 19 ms without them and 79 ms with six windows and six sets of recurring hours each (air-wx3.2, review round 2)."
 note air-ja0.4 "Add a way to read a source's coverage from the store, and check it before searching (air-lny.2, review round 1)."
 note air-wx3.2 "Export a way to read a Snapshot's load, or a PostGIS store cannot judge freshness (air-lny.2, review round 1)."
 note air-wx3.2 "The PostGIS store must also refuse a load dated after now, as the memory store does (air-lny.1)."
@@ -170,6 +171,7 @@ file "make mutate mutates test support that .gremlins.yaml excludes" \
   --acceptance "- A change to a package whose folder ends in test is not mutated by make mutate, as in make mutate-all, shown by a test that fails first.
 - A changed package that isn't test support is still mutated.
 - The five directives air-wx3.2 added in snapshottest are gone, and make mutate passes."
+claim air-k4m
 
 file "Subtract one lateral boundary from another" \
   --id air-d1x.10 --type task --priority 2 --deps parent-child:air-d1x,discovered-from:air-d1x.4,blocks:air-1md.9 \

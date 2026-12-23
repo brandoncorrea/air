@@ -25,8 +25,11 @@ landed() { # bead, cloud branch
   if [ -z "$commit" ]; then echo "$1: not on master yet"; return; fi
   if [ "$(field "$1" status)" != closed ]; then
     claim "$1"
-    bd update "$1" --if-assignee "cloud-$1" --assignee merge-queue --actor merge-queue
-    bd close "$1" --reason "merged as $commit" --actor merge-queue
+    if [ "$(field "$1" assignee)" != merge-queue ]; then
+      bd update "$1" --if-assignee "cloud-$1" --assignee merge-queue --actor merge-queue
+    fi
+    # A bead can land while a finished spike it depends on stays open for the owner's rulings.
+    bd close "$1" --force --reason "merged as $commit" --actor merge-queue
   fi
   for branch in "queue/$1" "$2"; do
     if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
@@ -136,10 +139,11 @@ if [ "$(field air-1md.3 status)" != closed ]; then
 fi
 
 file "ui/image.test.ts leaves a hung docker running, and its container and image behind" \
-  --type bug --priority 3 --labels ui --deps discovered-from:air-q7p \
+  --id air-34z --type bug --priority 3 --labels ui --deps discovered-from:air-q7p \
   --description "A docker call that hangs fails its test at 60 s, but the docker process keeps running, and so may its container and image (air-q7p's handover)." \
   --acceptance "- A docker call that never exits fails its test within the test's limit and leaves no docker process, container or image behind, shown by hand.
 - make -C ui image-check passes."
+claim air-34z
 
 file "A caller's slice can change a schedule after it is built" \
   --id air-d1x.9 --type bug --priority 2 --deps parent-child:air-d1x,discovered-from:air-lny.1,blocks:air-1md.9 \

@@ -93,12 +93,14 @@ AIM 7-5-6 also says federal statutes restrict flight over some areas, naming Bou
 
 Until the `SATA` records load, add: "or special flight rules areas, including Washington DC and the Grand Canyon."
 
-### For the owner to confirm
+### Owner's ruling and what's still open
 
-1. **Parks stay out of the first release,** with the gap stated in every answer.
-2. **The 40 `SATA` records load in the first release,** as their own collection, since Q6b has no kind that fits them.
-3. **Grand Canyon's ceiling comes from § 93.301,** not the layer.
-4. **National Security Areas stay out,** named in the gap.
+**Ruled 2026-12-23.** Asked on a decision card what the first release says about parks and special flight rules areas, the owner chose "Load flight rules areas, not parks": "The 40 areas, Washington DC and Grand Canyon included, get their own collection. Every answer says park rules aren't covered." So bead 5 below isn't filed.
+
+**Still for the owner to confirm,** in the scenarios session (bead 1):
+
+1. **Grand Canyon's ceiling comes from § 93.301,** not the layer.
+2. **National Security Areas stay out,** named in the gap.
 
 ### Beads to file
 

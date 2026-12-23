@@ -45,6 +45,7 @@ No layer has a null geometry, an unclosed or short ring, an out-of-range positio
 
 **3. `EXCLUSION=1`: serve it as part of the named airspace, with its own limits. [Client]**
 - The data dictionary says an exclusion's geometry "shows what remains as part of the named airspace". The data agrees: BRADY LOW MOA runs from 500 ft AGL, and its exclusion, "EXCLUDES SFC TO 1500 FT AGL", from 1,500.
+- The FAA's AIXM file agrees, as the thread comparing it with this layer reports: it joins W-174H's exclusion shape to the airspace as a UNION. I didn't check that file myself.
 - 203 of the 279 lie in a gap in the main polygon, so dropping them loses airspace. The other 76 overlap it, so the main record overstates there. Serve both and subtract nothing.
 - **The 15 at 0–0 ft AGL mean nothing remains,** as in SELLS 1 MOA, "EXCLUDES R-2304". Leave them out by a named rule whose count clients can see.
 - **4 Yukon MOA exclusions are seasonal and sit in a gap** ("SFC TO 2000 FT AGL APR 15 - SEP 15"). Out of season no record covers the air from 100 ft AGL up to their floor. Serve their floor as 100 ft AGL, their MOA's own, and carry the remark.

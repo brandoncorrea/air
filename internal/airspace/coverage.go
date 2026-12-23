@@ -31,6 +31,8 @@ func (c Coverage) Contains(box BoundingBox) (bool, error) {
 	return true, nil
 }
 
+func (c Coverage) IsUnset() bool { return c.region.IsEmpty() }
+
 // asGeometry is a polygon, a line or a point. b must not cross the antimeridian.
 func (b BoundingBox) asGeometry() geom.Geometry {
 	return geom.NewEnvelopeXY(

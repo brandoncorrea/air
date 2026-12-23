@@ -63,6 +63,11 @@ func TestACoverageNobodySetContainsNothing(t *testing.T) {
 	require.False(t, contains(t, airspace.Coverage{}, edges{-100, 35, -95, 40}))
 }
 
+func TestTellsACoverageNobodySet(t *testing.T) {
+	require.True(t, airspace.Coverage{}.IsUnset())
+	require.False(t, unitedStates(t).IsUnset())
+}
+
 func TestRejectsACoverageWithoutAWellDefinedInside(t *testing.T) {
 	crossesItself := ring(t, -78, 38, -76, 40, -76, 38, -78, 41, -78, 38)
 

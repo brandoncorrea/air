@@ -1,8 +1,10 @@
-import { execFile } from 'node:child_process'
+import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
+import { text as readAll } from 'node:stream/consumers'
 import { chromium } from '@playwright/test'
 import { resolveConfig } from 'vite'
 import { afterAll, beforeAll, expect, onTestFinished, test } from 'vitest'
@@ -13,30 +15,37 @@ import { policyNginxSends } from './csp.ts'
 // apart from `make check`.
 
 const root = import.meta.dirname
-const image = `air-ui-image-test:${process.pid}`
+// Named before docker makes them, so a call that hangs can't hide what it made, and for this run
+// alone, so removing them touches no other run's.
+const run = randomUUID()
+const image = `air-ui-image-test:${run}`
+const container = `air-ui-image-test-${run}`
 // At a load of about 130, a build that only copies its context took 16 s, past vitest's 5 s. A
 // minute allows for a busy Mac, where one test that runs node took 31 s (air-b6v).
 const dockerLimit = 60_000
-let built = false
-let container: string | undefined
+// Past dockerLimit, so a docker call that hangs is ended before vitest gives up on its test.
+const dockerTestLimit = dockerLimit + 5_000
+const imageBuildLimit = 600_000
 let ui: string
 
 beforeAll(async () => {
-  await docker('build', '--quiet', '--tag', image, root)
-  built = true
-  container = await docker('run', '--detach', '--publish', '127.0.0.1::8080', image)
+  // The label gives the image an ID of its own: one built from the same files could share its ID
+  // with another image, which removing it would delete.
+  const label = `air-ui-image-test=${run}`
+  await dockerWithin(imageBuildLimit, 'build', '--quiet', '--label', label, '--tag', image, root)
+  await docker('run', '--detach', '--name', container, '--publish', '127.0.0.1::8080', image)
   ui = `http://${await docker('port', container, '8080/tcp')}`
   await untilAnswering(ui)
-}, 600_000)
+}, imageBuildLimit + 3 * dockerLimit)
 
+// --force passes over what was never made, or is already gone. The container goes first, since
+// --force only untags an image that a container still uses.
 afterAll(async () => {
-  if (container) {
-    await docker('rm', '--force', container)
-  }
-  if (built) {
-    await docker('rmi', image)
-  }
-}, dockerLimit)
+  const containerHang = await remove('rm', '--force', container)
+  const imageHang = await remove('rmi', '--force', image)
+  const hang = containerHang ?? imageHang
+  if (hang) throw hang
+}, 6 * dockerLimit + 5_000)
 
 test('the image serves the built page on 8080', async () => {
   const page = await get('/')
@@ -73,7 +82,7 @@ test('the build sees neither node_modules nor a test', async () => {
   const context = await filesTheBuildSees()
 
   expect(context.filter((path) => /^node_modules(\/|$)|\.test\./.test(path))).toEqual([])
-}, dockerLimit)
+}, dockerTestLimit)
 
 test('the image builds the page to call air at its production address', async () => {
   const air = (await resolveConfig({ root, mode: 'production' }, 'build')).env.VITE_AIR_API
@@ -136,12 +145,12 @@ test.each(['.js', '.css', '.json'])(
 )
 
 test('nginx runs as a user other than root', async () => {
-  const [, ...rows] = (await docker('top', container!, '-o', 'pid,uid')).split('\n')
+  const [, ...rows] = (await docker('top', container, '-o', 'pid,uid')).split('\n')
   const users = rows.map((row) => row.trim().split(/\s+/)[1])
 
   expect(users).not.toEqual([])
   expect(users).not.toContain('0')
-}, dockerLimit)
+}, dockerTestLimit)
 
 test('nginx does not say which version it is', async () => {
   const missing = await get('/no-such-page')
@@ -207,10 +216,53 @@ function get(path: string, headers: Record<string, string> = {}): Promise<Respon
   return fetch(`${ui}${path}`, { headers, redirect: 'manual' })
 }
 
-async function docker(...args: string[]): Promise<string> {
-  const { stdout } = await promisify(execFile)('docker', args)
+function docker(...args: string[]): Promise<string> {
+  return dockerWithin(dockerLimit, ...args)
+}
 
-  return stdout.trim()
+class DockerHang extends Error {}
+
+// Kills a docker still running at its limit, in a process group of its own so that the plugin
+// `docker build` runs ends with it.
+async function dockerWithin(limit: number, ...args: string[]): Promise<string> {
+  const child = spawn('docker', args, { detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  let hung = false
+  const timer = setTimeout(() => {
+    hung = true
+    process.kill(-child.pid!, 'SIGKILL')
+  }, limit)
+
+  try {
+    const [stdout, stderr, [status]] = await Promise.all([
+      readAll(child.stdout),
+      readAll(child.stderr),
+      once(child, 'close'),
+    ])
+    if (hung) throw new DockerHang(`docker ${args.join(' ')} was still running after ${limit} ms`)
+    if (status !== 0) throw new Error(`docker ${args.join(' ')} failed: ${stderr}`)
+
+    return stdout.trim()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// Repeats a removal that hung until docker says it's done, and returns the hang. One killed as it
+// hung may be undone, or still going on inside docker, which refuses another until it ends.
+async function remove(...removal: string[]): Promise<DockerHang | undefined> {
+  const deadline = Date.now() + 2 * dockerLimit
+  let hang: DockerHang | undefined
+  for (;;) {
+    try {
+      await docker(...removal)
+      return hang
+    } catch (error) {
+      if (error instanceof DockerHang) hang ??= error
+      if (!hang) throw error
+      if (Date.now() >= deadline) throw hang
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+  }
 }
 
 // nginx takes a moment to listen once its container starts.

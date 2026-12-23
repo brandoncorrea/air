@@ -112,6 +112,21 @@ test('it names its usage when given no base', async () => {
   expect(await run([])).toMatchObject({ status: 1, output: expect.stringContaining('usage') })
 }, spawnLimit)
 
+// It waits out the real limit, which a caller of mutate.ts can't lower. With none, or one past
+// spawnLimit, vitest's timer fails it.
+test('a git that never exits is killed, and fails the run by name', async () => {
+  // Ignores SIGTERM, and outlasts spawnLimit.
+  write('bin/git', "#!/bin/sh\necho $$ > git.pid\ntrap '' TERM\nexec sleep 120\n")
+  chmodSync(join(repo, 'bin/git'), 0o755)
+
+  const { status, output } = await run([base], { PATH: `${join(repo, 'bin')}:${process.env.PATH}` })
+
+  expect(status).toBe(1)
+  expect(output).toContain('spawnSync git ETIMEDOUT')
+  const hung = Number(readFileSync(join(repo, 'git.pid'), 'utf8'))
+  expect(() => process.kill(hung, 0)).toThrow(expect.objectContaining({ code: 'ESRCH' }))
+}, spawnLimit)
+
 test('it mutates the lines changed since the base, and passes Stryker’s success on', async () => {
   write('src/answer.ts', 'ONE\ntwo\nTHREE\n')
   // Outside ui/, which no mutant of src's tests covers.

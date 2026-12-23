@@ -31,9 +31,10 @@ so cheap rejections come first:
 - **Normalize form, never meaning.** Reorienting a ring's winding is form; clamping a
   latitude or rounding a floor is meaning. Reject a value you'd have to repair.
 - **Never pass caller or source input to a `Must*` function.**
-- **Cap every size a sender controls:** the request body (`http.MaxBytesReader`), each
-  response we read (`io.LimitReader`), positions per ring, rings per polygon, polygons
-  per geometry, the page size, and a search's area. Each cap has a name and a default.
+- **Cap every size a sender controls:** the request body and each response we read (both
+  with `http.MaxBytesReader`, which fails where `io.LimitReader` cuts short), positions per
+  ring, rings per polygon, polygons per geometry, the page size, and a search's area. Each
+  cap has a name and a default.
 - **Query a database with parameters only.** Geometry from input reaches SQL as a
   parameter, never as WKT spliced into the query.
 

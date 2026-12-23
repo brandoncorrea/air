@@ -36,13 +36,27 @@ func (b BoundingBox) meetsInLongitude(other BoundingBox) bool {
 
 func (b BoundingBox) spans(longitude Longitude) bool {
 	west, east := b.southwest.longitude, b.northeast.longitude
-	crossesAntimeridian := west > east
 
 	if math.Abs(float64(longitude)) == 180 { // -180° and 180° are one meridian
-		return crossesAntimeridian || west == -180 || east == 180
+		return b.crossesAntimeridian() || west == -180 || east == 180
 	}
-	if crossesAntimeridian {
+	if b.crossesAntimeridian() {
 		return west <= longitude || longitude <= east
 	}
 	return west <= longitude && longitude <= east
+}
+
+func (b BoundingBox) crossesAntimeridian() bool {
+	return b.southwest.longitude > b.northeast.longitude
+}
+
+// cutAtAntimeridian returns the box in parts that don't cross the antimeridian.
+func (b BoundingBox) cutAtAntimeridian() []BoundingBox {
+	if !b.crossesAntimeridian() {
+		return []BoundingBox{b}
+	}
+	western, eastern := b, b
+	western.northeast.longitude = 180
+	eastern.southwest.longitude = -180
+	return []BoundingBox{western, eastern}
 }

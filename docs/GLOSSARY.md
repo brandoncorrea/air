@@ -56,7 +56,10 @@ updates the list.
 |---|---|---|
 | **source** | An authoritative publisher's dataset or feed that we load, like one of the FAA's | Our store; a request's origin; source code (say "source code") |
 | **provenance** | Where an airspace's data came from: its source, the source's identifier for it, the edition or effective date, and when we loaded it | A field a caller sets |
-| **stale** | Older than its source's maximum age | Old but inside its published cycle |
+| **edition** | A source's data as published for one cycle, in effect from a stated date | A load; a version of air |
+| **maximum age** | How long after the last successful check a source's data is still fresh. An edition's also ends with its cycle | The poll interval; a cache's lifetime |
+| **stale** | At its source's maximum age, or past it | Old but inside its maximum age; never loaded |
+| **never loaded** | Of a source, that air holds no data from it | Stale; loaded and empty |
 | **coverage** | The region a source describes completely | Test coverage (say "test coverage") |
 
 ## Acceptance Tests

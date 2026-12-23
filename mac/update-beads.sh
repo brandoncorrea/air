@@ -91,6 +91,7 @@ landed air-d1x.7 claude/project-thread-avbecq
 landed air-d1x.4 claude/project-thread-0p677r
 landed air-lny.1 claude/project-thread-zywet0
 landed air-lny.2 claude/project-thread-w7tbf5
+claim air-wx3.1
 landed air-d1x.8 claude/project-thread-ksyg36
 
 findings air-1md.1
@@ -163,6 +164,7 @@ file "Subtract one lateral boundary from another" \
 - A part that only touches the area, or lies outside it, leaves it unchanged.
 - A part that covers the whole area is an error, never an empty boundary.
 - The result passes the checks every lateral boundary passes, and never leaves out ground the part doesn't cover."
+claim air-d1x.10
 
 # The owner, 2026-12-23, on the ArcGIS boundaries: "we'd be serving estimations rather than
 # true boundaries. I'd rather not serve this data than serve it poorly. Let's defer for now".

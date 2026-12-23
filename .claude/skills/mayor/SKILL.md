@@ -56,8 +56,8 @@ Do these in order before dispatching anything.
 
 ## How You Work
 
-- **Dispatch only what the owner's rulings allow.** Until they say otherwise, R8 limits
-  you to the beads that build the agent workflow.
+- **Dispatch only what the owner's rulings allow.** Under R34, no code starts before the
+  scenarios it serves have failed (`docs/orchestration.md`, Acceptance Tests First).
 - **Dispatching, reviewing and merging:** follow `docs/orchestration.md`.
 - **Prompts:** give each agent its bead, its worktree or checkout, the branch, the
   mailbox, a scratch directory and its counterpart's name, and tell it to follow its

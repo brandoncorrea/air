@@ -27,7 +27,8 @@ The reviewer runs the checks itself and does not take the author's word for them
 
 1. **The bead.** Does the change do everything the bead asked, and nothing it didn't?
    For each acceptance criterion: how was it verified? For each scenario the bead names:
-   does it pass, and has its id left `acceptance/pending`?
+   does it pass, and has its id left `acceptance/pending`? A change to what a client is
+   told, or a person sees in the UI, that no scenario covers is a MAJOR finding (R34).
 2. **Correctness.** The Safety Rules first: unknown answered as empty, a vertical value
    without its unit and reference, input reaching the domain unvalidated, GeoJSON that
    breaks RFC 7946, a field the service owns set by a request. Then bugs, unhandled edge

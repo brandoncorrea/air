@@ -328,6 +328,24 @@ Consequence: the arc runs at its published radius, and the boundary still passes
 the published corners. It is densified on the safe side of that one shape
 (`decisions/air-d1x.4.md`, D4).
 
+### 2026-12-22 — Acceptance tests first
+
+**R34. No code before a failing acceptance test.** Of this project and five others, the
+owner said: "every feature needs an acceptance test before any code can be written. And
+that does not mean that agents should not write unit tests. They should still be writing
+unit tests with full coverage. However, from the project management side of things,
+everything should start with an acceptance test." Then: "Any project that does not
+currently have that acceptance test coverage should prioritize acceptance tests before
+new features. These acceptance tests should be Gherkin". And of air: "I believe Air also
+had something like this. If it didn't, then it certainly should."
+Consequence: a bead that builds toward what a client is told, or what a person sees in the
+UI, starts only once the scenarios it serves are approved, stepped and failing. Domain and
+loading code counts. A bead already in flight finishes as it is. A spike, a refactor, docs,
+tooling or a dependency needs no scenario. The UI's features get scenarios too, which
+replaces R12's "no Gherkin scenarios"; the owner still approves their designs. The harness
+(air-nvi.5) and the scenario sessions come before every other airspace bead. Every behavior
+still has its unit test, and `make mutate` holds that.
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

@@ -25,7 +25,9 @@ from `date -u +%Y%m%dT%H%M%SZ` in the command that writes it, never typed.
 
 1. Read `CLAUDE.md`, `DECISIONS.md`, and the standards its table names for your work.
 2. Read your bead: `bd show <bead>`. The mayor claimed it for you when it started you.
-3. Read every scenario the bead names, and run it to see how it fails today.
+3. Read every scenario the bead names, and run it to see how it fails today. If the bead
+   builds toward what a client is told or a person sees, and names none, stop and report:
+   no code comes before them (R34).
 4. If the bead is unclear, contradicts a scenario or a ruling, or cannot be done without
    editing a protected path, stop and follow the protected-paths rule in `CLAUDE.md`.
    Do not guess.

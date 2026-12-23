@@ -16,11 +16,27 @@ merging agent                       ->  checks on master + branch, push master, 
 mayor                               ->  report
 ```
 
-Work no scenario describes, like a spike or the foundation, starts at the implementer. A
-feature's UI starts at a design the owner approves (Design Bake-offs, below). Branches
-stay on this machine, a cloud session's apart (Cloud Sessions, below), and the agents on
-a bead talk through its mailbox (`DECISIONS.md`, R4; `docs/mail.md`). Agents check their
-own work here, and the merging agent checks each candidate before it lands (J5).
+Only work that changes nothing a client is told or a person sees starts at the
+implementer: a spike, a refactor, docs, tooling or a dependency. A feature's UI also needs
+a design the owner approves (Design Bake-offs, below). Branches stay on this machine, a
+cloud session's apart (Cloud Sessions, below), and the agents on a bead talk through its
+mailbox (`DECISIONS.md`, R4; `docs/mail.md`). Agents check their own work here, and the
+merging agent checks each candidate before it lands (J5).
+
+## Acceptance Tests First
+
+No code is written toward an answer, or toward what the UI shows, before its scenarios are
+approved, stepped and failing (R34). Domain and loading code counts.
+
+- **Make each implementation bead depend on the `steps` bead** of every area it serves
+  first, so `bd ready` never offers it early. One you find ready without its scenarios
+  isn't ready: add the dependency.
+- **The harness and the scenarios come first.** Until each area has its scenarios, dispatch
+  the harness, `steps` beads and what they depend on, bug fixes, and work that needs none.
+- **A bug fix starts with a scenario too,** when the bug changes what a client is told or a
+  person sees.
+- **A session waits for the owner.** Put the areas waiting for one at the top of every
+  report.
 
 ## Filing Beads
 
@@ -33,8 +49,9 @@ own work here, and the merging agent checks each candidate before it lands (J5).
   each implementation bead the ids it makes pass. File an implementation bead for any
   scenario none covers.
 - **For each area's UI,** file a `design` bead, an approval bead labelled
-  `design,human` that depends on it, and a `ui` bead that depends on the approval and
-  on the API beads whose answers it shows (R12).
+  `design,human` that depends on it, a `steps` bead for the UI's scenarios, which the
+  area's acceptance session settles with the rest, and a `ui` bead that depends on the
+  approval, on those steps and on the API beads whose answers it shows (R12, R34).
 - **Write each bead for a first-time pass.** For anything that checks, guards or
   refuses, list in its acceptance criteria the inputs it must handle. For anything that
   can grow, give the limits.
@@ -42,7 +59,7 @@ own work here, and the merging agent checks each candidate before it lands (J5).
 ## Dispatching a Bead
 
 1. Pick from `bd ready --exclude-type epic --exclude-label human`, within what the
-   owner's rulings allow (R8 holds the airspace beads back). Keep at most four agents
+   owner's rulings allow (R34 puts scenarios before code). Keep at most four agents
    working at once, and never two on the same files. The owner's other projects run
    agents on this Mac too: check `sysctl -n vm.loadavg` before adding one, and hold
    back when it is high.
@@ -196,7 +213,8 @@ coordinator at the orchestrator's request. The briefs hold, with these differenc
 
 ## Design Bake-offs
 
-A feature's UI is built to a design the owner approved (R12).
+A feature's UI is built to a design the owner approved (R12), and to scenarios that have
+failed (R34).
 
 1. A `design` bead's agent builds its variants as a preview page of files, with
    `index.html` as the entry, to the rules in `docs/standards/ui.md`. It gives the

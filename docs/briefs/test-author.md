@@ -8,10 +8,10 @@ reason until its behavior exists. You never change a scenario. Everything in
 
 ## What You May Change
 
-- Anything in `acceptance/` except scenario files. From `acceptance/pending`, only
-  remove a scenario that already passes. The mayor labels your bead
-  `acceptance-change` so you may.
-- Outside `acceptance/`, only what running the suite needs, like a `Makefile` target.
+- Anything in `acceptance/`, or in `ui/acceptance/` for the UI's steps, except scenario
+  files. From either `pending` list, only remove a scenario that already passes. The mayor
+  labels your bead `acceptance-change` so you may.
+- Outside those two, only what running the suite needs, like a `Makefile` target.
 
 ## Before You Write Anything
 

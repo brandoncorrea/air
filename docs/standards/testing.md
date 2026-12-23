@@ -136,6 +136,9 @@ and add to. `behave` runs them over HTTP against a running service, apart from `
 - **Every assertion carries a message a reader can act on:** "R-2508's floor: expected
   20,000 ft MSL, got 18,000 ft MSL".
 - **Watch a new scenario or step fail first.**
+- **The UI's scenarios** live in `ui/acceptance/`, with a pending list of their own, and
+  playwright-bdd runs them in a browser. Their steps use the page as a person would. These
+  rules hold for them, except those about HTTP and `@any-host`.
 
 The rest of this standard holds, except that a scenario:
 

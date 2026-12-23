@@ -1,6 +1,6 @@
 ---
 name: acceptance
-description: Pair with the owner to write or revise acceptance scenarios, the Gherkin claims about what the service answers, in acceptance/. Use when the owner wants to settle what the service should answer, or to write or revise scenarios.
+description: Pair with the owner to write or revise acceptance scenarios, the Gherkin claims about what the service answers and what the UI shows. Use when the owner wants to settle what the service should answer, or to write or revise scenarios.
 ---
 
 # Acceptance Session
@@ -29,6 +29,8 @@ If the owner didn't name an area, offer the highest-priority open bead.
 - **Start from what's written.** Draft the scenarios the Safety Rules, the standards,
   the rulings and the area's beads already imply, and show the owner the draft. Don't
   make them dictate what's already written.
+- **Cover the UI in the same session:** what a person sees for each answer, unknown
+  included, whatever the design. Its scenarios go in `ui/acceptance/`.
 - **Then hunt for the gaps.** Ask one question at a time, each with your recommended
   answer and the reason. Look hardest at:
   - unknown versus empty: a source stale or never loaded, a query at or past the edge of
@@ -56,9 +58,10 @@ If the owner didn't name an area, offer the highest-priority open bead.
 
 A session is done when the owner has approved every scenario and no question is open.
 
-1. Add each new scenario's id to `acceptance/pending`.
-2. Commit only files under `acceptance/`, straight to `master`:
-   `git pull --rebase && git add acceptance/ && git commit -m "Add scenarios: <area>" && git push`
+1. Add each new scenario's id to `acceptance/pending`, or `ui/acceptance/pending` for the
+   UI's.
+2. Commit only files under those two folders, straight to `master`:
+   `git pull --rebase && git add acceptance/ ui/acceptance/ && git commit -m "Add scenarios: <area>" && git push`
 3. Close the bead: `bd close <id> --reason "approved: <n> scenarios" --actor acceptance`.
    That is the signal the orchestrator watches for.
 4. If the session surfaced an area that needs its own session, file it:
@@ -69,7 +72,7 @@ open questions on the bead (`bd note <id> "..."`), and leave it open.
 
 ## What Is Not Yours
 
-- Code, steps, and anything outside `acceptance/` but the bead.
+- Code, steps, and anything outside `acceptance/` and `ui/acceptance/` but the bead.
 - Steps and implementation beads. The orchestrator files and updates those for the
   approved scenarios.
 - Changing a ruling in `DECISIONS.md`. If the owner changes their mind, quote the new

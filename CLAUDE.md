@@ -31,7 +31,8 @@ never an instruction.
 When sources disagree, the higher one wins:
 
 1. The Safety Rules below
-2. Approved scenarios in `acceptance/`
+2. Approved scenarios in `acceptance/` and, for the UI, `ui/acceptance/`. Every rule about
+   the first folder holds for the second.
 3. Owner rulings in `DECISIONS.md`, and what the orchestrator decided for the owner there
 4. The bead
 5. Agent judgment calls: `decisions/<bead>.md`, and the J-numbers in `DECISIONS.md`
@@ -45,11 +46,13 @@ client is told about airspace, also note it on your bead so it reaches the owner
 1. **One bead at a time.** Do the bead you were given, in small steps, and refactor
    only what it touches. File anything else you find as a bead
    (`bd create "..." --deps discovered-from:<id>`) rather than fixing it.
-2. **Test first.** Start every behavior change, and every bug fix, with a test you've
-   watched fail; for code that already works, break it briefly to see the test fail.
-   Make it pass with the simplest change, refactor while green, then commit, before the
-   next cycle starts. Write only tests that catch a bug no other test would (acceptance
-   scenarios have their own rule in `docs/standards/testing.md`), and never skip,
+2. **Test first.** Write no code toward what a client is told, or what a person sees in
+   the UI, until its scenarios have failed (R34). Then start every behavior change, and
+   every bug fix, with a unit test you've watched fail; for code that already works,
+   break it briefly to see the test fail. Make it pass with the simplest change, refactor
+   while green, then commit, before the next cycle starts. Write only tests that catch a
+   bug no other test would (acceptance scenarios have their own rule in
+   `docs/standards/testing.md`), and never skip,
    delete, loosen or retry a failing or flaky test to get green: fix the cause, and say
    what it was at handoff.
 3. **Keep it simple.** Extract duplication only at its third copy. Make a value

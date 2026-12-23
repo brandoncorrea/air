@@ -81,7 +81,8 @@ landed air-lny.4 claude/project-thread-lohdij
 landed air-4qj claude/project-thread-2n8w9y
 landed air-q7p claude/project-thread-qr4jal
 landed air-d1x.6 claude/project-thread-v5fugs
-for bead in air-d1x.3 air-rdl air-d1x.1; do claim "$bead"; done
+landed air-d1x.3 claude/project-thread-yyft21
+for bead in air-rdl air-d1x.1; do claim "$bead"; done
 
 findings air-1md.1
 findings air-1md.2
@@ -93,6 +94,8 @@ note air-d1x.7 "Reject an airspace whose schedule is not in effect at other time
 note air-lny.2 "The search contract suite needs a case for boxes that meet at ±180°, so both stores agree: see decisions/air-d1x.2.md, D3."
 note air-lny.3 "The minimum counts must catch an answer cut short that had neither a length nor chunks, which the fetch client can't detect: see decisions/air-lny.4.md, D3."
 note air-ja0.1 "air-1md.16's findings give the text for the gap (Q4). The owner ruled on 2026-12-23 that parks stay out of the first release, and every answer says park rules aren't covered."
+note air-lny.5 "Bound the time a whole load takes, its boundary checks included: a hostile ring within the size limits could take minutes to check (decisions/air-d1x.3.md, D6)."
+note air-1md.11 "air-d1x.3 rejects the 13 records with self-touching rings (its D3). The owner decides whether to repair them or leave them out."
 note air-1md.4 "The findings of air-1md.1 (editions), air-1md.2 (a suggested minimum of 20 TFRs) and air-1md.3 bear on this."
 note air-1md.5 "air-1md.1's findings, For other beads, cover the shared quota, back-off and response sizes."
 note air-1md.7 "The FAA often writes 2359 for the end of the day: read it as 24:00 (air-d1x.6)."

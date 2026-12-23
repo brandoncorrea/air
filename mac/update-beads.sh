@@ -126,6 +126,11 @@ note air-wx3.2 "Export a way to read a Snapshot's load, or a PostGIS store canno
 note air-wx3.2 "The PostGIS store must also refuse a load dated after now, as the memory store does (air-lny.1)."
 note air-ja0.4 "Snapshot does not expose its edition or load time yet, and an empty answer has to state them (air-lny.1)."
 note air-ja0.7 "Snapshot does not expose its edition or load time yet, and an empty answer has to state them (air-lny.1)."
+note air-1md.9 "Inscribed answering \"lateral boundary has no polygons\" means there is nothing to subtract (air-d1x.4)."
+note air-lny.3 "Reject repeated IDs before Swap does, so the load fails with its own reason (air-lny.2)."
+note air-ja0.5 "Nothing exposes a snapshot's identity yet, and a page token needs one (air-lny.2)."
+note air-wx3.2 "Return ErrRepeatedID from a unique key (air-lny.2)."
+note air-wx3.3 "Test the meridian at both 180 and -180, and check ctx at each row (air-lny.2)."
 note air-1md.11 "Build the ID from Airspace as well as FAA_ID and geometry: the Joint Base Charleston pair differs only in Airspace (air-d1x.7)."
 note air-1md.11 "An airspace needs an effective date and a start, and DoD_Mar_13 has neither, so settle what to say before loading it (decisions/air-d1x.7.md, D5)."
 note air-ja0.1 "An airspace with no lateral boundary or no effective date is an error, which blocks 17 of the 49 sampled TFRs until Q3 says how to serve them (air-d1x.7)."
@@ -150,6 +155,14 @@ file "A caller's slice can change a schedule after it is built" \
   --description "NewSchedule and NewRecurringHours keep the slice passed with ..., so a loader that reuses it would change airspaces already in a snapshot (found by air-lny.1's reviewer)." \
   --acceptance "- Changing the slice after either constructor returns changes neither the schedule nor the recurring hours, each with a test seen failing first."
 landed air-d1x.9 claude/project-thread-c591ji
+
+file "Subtract one lateral boundary from another" \
+  --id air-d1x.10 --type task --priority 2 --deps parent-child:air-d1x,discovered-from:air-d1x.4,blocks:air-1md.9 \
+  --description "A TFR can leave part of its area out (SUBTR, FDC 6/4136). air-d1x.4 densifies that part on the safe side, but nothing subtracts it (decisions/air-d1x.4.md, D6)." \
+  --acceptance "- A part inside the area leaves a hole, one across its edge cuts it, and one through its middle leaves two polygons, each asserted by its exact coordinates.
+- A part that only touches the area, or lies outside it, leaves it unchanged.
+- A part that covers the whole area is an error, never an empty boundary.
+- The result passes the checks every lateral boundary passes, and never leaves out ground the part doesn't cover."
 
 # The owner, 2026-12-23, on the ArcGIS boundaries: "we'd be serving estimations rather than
 # true boundaries. I'd rather not serve this data than serve it poorly. Let's defer for now".

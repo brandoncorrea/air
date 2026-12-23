@@ -34,6 +34,10 @@ updates the list.
 | **MSL** | Measured from mean sea level | Measured from the ground (AGL) |
 | **AGL** | Above ground level. AIXM writes it `SFC` | MSL |
 | **flight level** | A surface of constant pressure on the standard datum (1013.25 hPa), in hundreds of feet (FL180) | A height in feet; it has no fixed geometric height |
+| **surface** | The ground or water under an airspace, as its floor | Zero of any unit |
+| **unlimited** | Said of a ceiling: its source says the airspace has no top | Unspecified |
+| **unspecified** | Said of a ceiling: its source gives none, and we say why | Unlimited; a default, like 18,000 ft MSL |
+| **inclusive**, **exclusive** | Whether an airspace includes the altitude its floor or ceiling is at | |
 
 ## GeoJSON (RFC 7946)
 

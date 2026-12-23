@@ -132,6 +132,9 @@ section replaces what the rest of this brief says about worktrees, mail and hand
   never force, and open no pull request.
 - **Only read the beads.** A change you make to them never reaches the Mac. What you
   would have noted or filed goes in your final message.
+- **Run `make test-database` before `go test`.** It installs PostGIS if the container
+  lacks it, and starts the server the tests use. `make check` and `make mutate` do it for
+  you.
 - **Run the checks `CLAUDE.md` asks for.** Report one that fails because of the
   container. Don't work around it.
 - **Your final message is the handover,** with what `docs/mail.md` asks of one. Before you

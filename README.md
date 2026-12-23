@@ -9,10 +9,25 @@ An open-source service that provides airspace data.
 - make
 - jq, for the supervisor's tests
 - On Linux, a C compiler, for `go test -race`
+- PostgreSQL with PostGIS, for the tests: `brew install postgresql@18 postgis`, or
+  `apt install postgresql-postgis`. A cloud session or a GitHub Actions runner that lacks
+  it gets it from `make test-database`.
 
 `make check` runs the checks, and needs the network for `govulncheck`. `make mutate` runs
 mutation testing on what a branch changes since `origin/master`, and `make mutate-all` on
 everything.
+
+Each of them first runs `make test-database`, which starts a PostGIS server for the tests
+unless it is running. Run it yourself before `go test`. The server is apart from any other
+on the machine: it takes no port, and keeps everything in `/var/tmp/air-test-database-<uid>`.
+To stop and delete it:
+
+```sh
+server=/var/tmp/air-test-database-$(id -u)
+kill -INT "$(head -n 1 "$server/.s.PGSQL.5432.lock")" &&
+while [ -e "$server/.s.PGSQL.5432.lock" ]; do sleep 1; done
+rm -r "$server"
+```
 
 ## Running Air
 

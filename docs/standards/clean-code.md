@@ -58,6 +58,9 @@
   `"Polygon"`, a reference's `"MSL"`. Name any other unexplained number or string as a
   constant: `metersPerFoot`, not `0.3048`.
 - **Acceptance scenarios** run through `behave`, and Python appears nowhere else.
+- **The database's schema changes** only through a migration in
+  `internal/postgis/migrations`, which `postgis.Migrate` runs with goose. Go reaches the
+  database with pgx.
 - **A source is fetched** with `fetch.Client`, one per source, never an `http.Client` of
   your own.
 - **The first time something can be done two ways,** like a retry or a response

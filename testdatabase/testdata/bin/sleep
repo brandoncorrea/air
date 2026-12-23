@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for sleep: it records each call, and returns at once.
+echo "$*" >>"$FAKE_STATE/sleep"

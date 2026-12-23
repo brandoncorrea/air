@@ -29,6 +29,9 @@ calls. Subtest names are plain sentences.
 - **Keep each test to a few milliseconds**, most under 10 ms. A slower one is a signal:
   either the test is slow or, worse, the code it tests is.
 - **Test a size limit by lowering it,** not by building an input that big.
+- **Test against a real PostGIS.** `postgistest.NewDatabase` gives a test a migrated database
+  of its own, on the server `make test-database` starts. A test that can't reach the server
+  fails, never skips.
 - **Search before you add.** Update the test that already covers a behavior, and delete
   tests for behavior that's gone.
 

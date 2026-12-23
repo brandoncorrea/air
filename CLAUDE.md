@@ -135,6 +135,7 @@ A change that breaks one of these isn't done:
 Each check prints little unless something fails, so go by the exit code.
 
 ```bash
+make test-database                                              # once, before go test: starts PostGIS
 go test -race ./<pkg> -run 'TestName'                           # while red and green
 golangci-lint fmt && golangci-lint run && go test -race ./...   # after every change
 make check                                                      # before you hand over

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stands in for the pg_config of a Postgres whose files are in $FAKE_STATE.
+case $1 in
+--sharedir) echo "$FAKE_STATE" ;;
+--bindir) echo "$FAKE_STATE/bin" ;;
+esac

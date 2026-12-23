@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stands in for sudo and what it runs: it records each call. apt-get install gives PostGIS
+# to the Postgres whose --sharedir is $FAKE_STATE. With FAKE_FAILURE, it says that and fails.
+echo "$*" >>"$FAKE_STATE/sudo"
+if [ -n "${FAKE_FAILURE:-}" ]; then
+	echo "$FAKE_FAILURE" >&2
+	exit 1
+fi
+case $* in
+*" install "*)
+	mkdir -p "$FAKE_STATE/extension"
+	touch "$FAKE_STATE/extension/postgis.control"
+	;;
+esac

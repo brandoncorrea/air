@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for pg_isready: the server answers from check number $FAKE_CHECKS_UNTIL_READY on.
+echo >>"$FAKE_STATE/checks"
+[ "$(wc -l <"$FAKE_STATE/checks")" -ge "$FAKE_CHECKS_UNTIL_READY" ]

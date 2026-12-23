@@ -133,6 +133,11 @@ file "ui/image.test.ts leaves a hung docker running, and its container and image
   --acceptance "- A docker call that never exits fails its test within the test's limit and leaves no docker process, container or image behind, shown by hand.
 - make -C ui image-check passes."
 
+file "A caller's slice can change a schedule after it is built" \
+  --type bug --priority 2 --parent air-d1x --deps discovered-from:air-lny.1,blocks:air-1md.9 \
+  --description "NewSchedule and NewRecurringHours keep the slice passed with ..., so a loader that reuses it would change airspaces already in a snapshot (found by air-lny.1's reviewer)." \
+  --acceptance "- Changing the slice after either constructor returns changes neither the schedule nor the recurring hours, each with a test seen failing first."
+
 # The owner, 2026-12-23, on the ArcGIS boundaries: "we'd be serving estimations rather than
 # true boundaries. I'd rather not serve this data than serve it poorly. Let's defer for now".
 deferred="The owner deferred class and special use airspace on 2026-12-23: the FAA's ArcGIS boundaries are estimates, and they would rather not serve them than serve them poorly."

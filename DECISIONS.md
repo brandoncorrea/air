@@ -286,6 +286,37 @@ merges on the Mac, this replaces them. The factory on the Mac stays stopped. Bea
 `human` still wait for the owner, and so does whatever changes what a client is told that
 no ruling or scenario settles (`docs/orchestration.md`, Cloud Sessions).
 
+### 2026-12-23 — What the first release covers
+
+**R30. Special flight rules areas get their own collection, and parks stay out.** Asked
+to choose what the first release says about parks and special flight rules areas, the owner
+chose "Load flight rules areas, not parks", which the card explained as: "The 40 areas,
+Washington DC and Grand Canyon included, get their own collection. Every answer says park
+rules aren't covered."
+Consequence: no parks loader is built. The areas come from an FAA ArcGIS layer, so whether
+R31 holds them back too is still open, and their loader waits for the owner's answer.
+
+**R31. Class and special use airspace wait for a source with true boundaries.** Told that
+the FAA's ArcGIS polygons approximate curves, that AIXM measured worse, and that the
+recommendation was to serve ArcGIS with a 60 m margin, the owner said: "but then we'd be
+serving estimations rather than true boundaries. I'd rather not serve this data than serve
+it poorly. Let's defer for now".
+Consequence: neither is loaded from ArcGIS or AIXM, with a margin or without, and the beads
+that would are deferred. Until a source has true boundaries and the owner accepts it, every
+answer says class and special use airspace aren't covered: unknown is never empty. TFRs
+aren't affected. Whether this also covers the other ArcGIS layers (flight rules areas,
+drone security restrictions, stadiums and UAS Facility Maps) is the owner's to say, and
+none of them is served before they do.
+
+### 2026-12-23 — Hours when the clocks change
+
+**R32. Hours a clock change makes ambiguous read as in effect.** Asked to choose what
+clients see when a clock change makes a schedule's hours ambiguous, the owner chose "In
+effect" over "Possibly in effect". The card explained it as: "Airspace can show as in
+effect up to an hour extra at either end, on the two days a year clocks change."
+Consequence: hours that start or end at a time the clocks skip or repeat run from the
+earlier reading to the later, as air-d1x.6 built them (`decisions/air-d1x.6.md`, D1).
+
 ## Decided for the Owner
 
 Questions the orchestrator would have brought to the owner, decided on their behalf

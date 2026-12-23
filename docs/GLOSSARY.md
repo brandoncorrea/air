@@ -20,6 +20,8 @@ updates the list.
 | **lateral boundary** | An airspace's horizontal edge, as geometry | A trust boundary |
 | **floor**, **ceiling** | An airspace's lower and upper vertical limits | A minimum or maximum in general |
 | **vertical limit** | A floor or a ceiling: a value, its unit, and its reference, together | A bare number |
+| **schedule** | When an airspace is in effect within its effective window: its windows and recurring hours, and its state at all other times | The effective window |
+| **recurring hours** | Hours that start on given days of the week, by the clocks of an IANA time zone | A window, which happens once |
 | **in effect** | Inside its effective window and, when it has one, its schedule | "Active", "valid", "activated" |
 | **possibly in effect** | Inside its effective window, at a time when its source's data can't say whether it is in effect, like one left to a NOTAM or called intermittent | In effect; not in effect; stale |
 
@@ -32,6 +34,10 @@ updates the list.
 | **MSL** | Measured from mean sea level | Measured from the ground (AGL) |
 | **AGL** | Above ground level. AIXM writes it `SFC` | MSL |
 | **flight level** | A surface of constant pressure on the standard datum (1013.25 hPa), in hundreds of feet (FL180) | A height in feet; it has no fixed geometric height |
+| **surface** | The ground or water under an airspace, as its floor | Zero of any unit |
+| **unlimited** | Said of a ceiling: its source says the airspace has no top | Unspecified |
+| **unspecified** | Said of a ceiling: its source gives none, and we say why | Unlimited; a default, like 18,000 ft MSL |
+| **inclusive**, **exclusive** | Whether an airspace includes the altitude its floor or ceiling is at | |
 
 ## GeoJSON (RFC 7946)
 

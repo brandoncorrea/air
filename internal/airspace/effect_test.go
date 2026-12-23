@@ -91,7 +91,8 @@ func TestAScheduleThatIsNeverInEffectIsRejected(t *testing.T) {
 	_, err := airspace.NewSchedule(airspace.NotInEffect)
 
 	require.EqualError(t, err,
-		"schedule is never in effect: it has no windows, and is not in effect at other times")
+		"schedule is never in effect: "+
+			"it has no windows or recurring hours, and is not in effect at other times")
 }
 
 // continuous is the schedule of an airspace in effect throughout its effective window.
@@ -101,10 +102,10 @@ func continuous(t *testing.T) airspace.Schedule {
 }
 
 func newSchedule(
-	t *testing.T, otherTimes airspace.EffectState, windows ...airspace.Window,
+	t *testing.T, otherTimes airspace.EffectState, periods ...airspace.Period,
 ) airspace.Schedule {
 	t.Helper()
-	schedule, err := airspace.NewSchedule(otherTimes, windows...)
+	schedule, err := airspace.NewSchedule(otherTimes, periods...)
 	require.NoError(t, err)
 	return schedule
 }

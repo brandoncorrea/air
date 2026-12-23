@@ -14,6 +14,9 @@ import { policyNginxSends } from './csp.ts'
 
 const root = import.meta.dirname
 const image = `air-ui-image-test:${process.pid}`
+// At a load of about 130, a build that only copies its context took 16 s, past vitest's 5 s. A
+// minute allows for a busy Mac, where one test that runs node took 31 s (air-b6v).
+const dockerLimit = 60_000
 let built = false
 let container: string | undefined
 let ui: string
@@ -33,7 +36,7 @@ afterAll(async () => {
   if (built) {
     await docker('rmi', image)
   }
-})
+}, dockerLimit)
 
 test('the image serves the built page on 8080', async () => {
   const page = await get('/')
@@ -70,7 +73,7 @@ test('the build sees neither node_modules nor a test', async () => {
   const context = await filesTheBuildSees()
 
   expect(context.filter((path) => /^node_modules(\/|$)|\.test\./.test(path))).toEqual([])
-})
+}, dockerLimit)
 
 test('the image builds the page to call air at its production address', async () => {
   const air = (await resolveConfig({ root, mode: 'production' }, 'build')).env.VITE_AIR_API
@@ -138,7 +141,7 @@ test('nginx runs as a user other than root', async () => {
 
   expect(users).not.toEqual([])
   expect(users).not.toContain('0')
-})
+}, dockerLimit)
 
 test('nginx does not say which version it is', async () => {
   const missing = await get('/no-such-page')

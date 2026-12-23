@@ -82,7 +82,8 @@ landed air-4qj claude/project-thread-2n8w9y
 landed air-q7p claude/project-thread-qr4jal
 landed air-d1x.6 claude/project-thread-v5fugs
 landed air-d1x.3 claude/project-thread-yyft21
-for bead in air-rdl air-d1x.1; do claim "$bead"; done
+landed air-rdl claude/project-thread-2nx0v2
+claim air-d1x.1
 
 findings air-1md.1
 findings air-1md.2

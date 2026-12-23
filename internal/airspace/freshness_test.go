@@ -68,6 +68,31 @@ func TestACycleSourceLoadedWithoutItsEditionIsStale(t *testing.T) {
 		airspace.NewLoad(now).FreshnessAt(now, threeDaysIn28DayCycles()))
 }
 
+func TestRejectsAMaximumAgeThatWouldMakeEveryLoadStale(t *testing.T) {
+	for name, tc := range map[string]struct {
+		maximumAge airspace.MaximumAge
+		message    string
+	}{
+		"one nobody set": {
+			airspace.MaximumAge{}, "maximum age is 0s since the last check, not above zero",
+		},
+		"one below zero, of a source whose cycle is zero": {
+			airspace.NewCycleMaximumAge(-time.Hour, 0),
+			"maximum age is -1h0m0s since the last check, not above zero\n" +
+				"edition's cycle is 0s, not above zero",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.EqualError(t, tc.maximumAge.Validate(), tc.message)
+		})
+	}
+}
+
+func TestAcceptsAMaximumAgeAboveZero(t *testing.T) {
+	require.NoError(t, airspace.NewMaximumAge(time.Nanosecond).Validate())
+	require.NoError(t, airspace.NewCycleMaximumAge(time.Nanosecond, time.Nanosecond).Validate())
+}
+
 const day = 24 * time.Hour
 
 func threeDaysIn28DayCycles() airspace.MaximumAge {
@@ -106,6 +131,14 @@ func TestRejectsALoadWithoutAnEditionThatHasTakenEffect(t *testing.T) {
 			require.EqualError(t, err, tc.message)
 		})
 	}
+}
+
+func TestALoadIsAheadOfAnyInstantBeforeIt(t *testing.T) {
+	loadedAt := time.Now()
+	load := airspace.NewLoad(loadedAt)
+
+	require.True(t, load.IsAheadOf(loadedAt.Add(-time.Nanosecond)))
+	require.False(t, load.IsAheadOf(loadedAt))
 }
 
 // newEditionLoad loads an edition the moment it takes effect.

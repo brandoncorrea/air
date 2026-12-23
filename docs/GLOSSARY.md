@@ -64,6 +64,7 @@ updates the list.
 | **effective date** | When a source's edition took effect, or one record where its source has no editions | When we loaded it; the start of an effective window |
 | **provenance** | Where an airspace's data came from: its source, the source's identifier for it, the edition or effective date, and when we loaded it | A field a caller sets |
 | **edition** | A source's data as published for one cycle, in effect from a stated date | A load; a version of air |
+| **snapshot** | Every airspace air holds from one load of a source, replaced whole by the next | An edition, which several loads can hold |
 | **maximum age** | How long after the last successful check a source's data is still fresh. An edition's also ends with its cycle | The poll interval; a cache's lifetime |
 | **stale** | At its source's maximum age, or past it | Old but inside its maximum age; never loaded |
 | **never loaded** | Of a source, that air holds no data from it | Stale; loaded and empty |

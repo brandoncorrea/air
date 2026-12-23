@@ -51,8 +51,8 @@ func NewLateralBoundary(
 	}
 
 	multiPolygon := toMultiPolygon(polygons)
-	if err := multiPolygon.Validate(); err != nil {
-		return LateralBoundary{}, fmt.Errorf("lateral boundary has no well-defined inside: %w", err)
+	if err := checkInside(multiPolygon); err != nil {
+		return LateralBoundary{}, err
 	}
 	if err := checkAreas(multiPolygon); err != nil {
 		return LateralBoundary{}, err
@@ -93,6 +93,15 @@ func (l BoundarySizeLimits) check(polygons []Polygon) error {
 		}
 	}
 	return errors.Join(problems...)
+}
+
+// checkSegments finds a ring too large before any of its curves are cut.
+func (l BoundarySizeLimits) checkSegments(segments int) error {
+	if most := l.orDefaults().PositionsPerRing; segments > most {
+		return fmt.Errorf(
+			"cuts into %d segments, over the size limit of %d positions", segments, most)
+	}
+	return nil
 }
 
 func (l BoundarySizeLimits) problemsInPolygon(polygon Polygon) []error {
@@ -146,6 +155,13 @@ func checkLongitudeSpans(ring LinearRing) error {
 			return fmt.Errorf(
 				"its edge from %v to %v spans more than 180° of longitude", from, to)
 		}
+	}
+	return nil
+}
+
+func checkInside(multiPolygon geom.MultiPolygon) error {
+	if err := multiPolygon.Validate(); err != nil {
+		return fmt.Errorf("lateral boundary has no well-defined inside: %w", err)
 	}
 	return nil
 }
@@ -206,8 +222,7 @@ func fromLineString(ring geom.LineString) LinearRing {
 	coordinates := ring.Coordinates()
 	positions := make(LinearRing, coordinates.Length())
 	for i := range positions {
-		xy := coordinates.GetXY(i)
-		positions[i] = Position{longitude: Longitude(xy.X), latitude: Latitude(xy.Y)}
+		positions[i] = fromXY(coordinates.GetXY(i))
 	}
 	return positions
 }

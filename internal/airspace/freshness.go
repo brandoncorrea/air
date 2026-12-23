@@ -35,6 +35,19 @@ func NewCycleMaximumAge(sinceCheck, cycle time.Duration) MaximumAge {
 	return MaximumAge{sinceCheck: sinceCheck, publishesEditions: true, cycle: cycle}
 }
 
+// Validate rejects a maximum age at which every load is stale at once.
+func (m MaximumAge) Validate() error {
+	var problems []error
+	if m.sinceCheck <= 0 {
+		problems = append(problems,
+			fmt.Errorf("maximum age is %s since the last check, not above zero", m.sinceCheck))
+	}
+	if m.publishesEditions && m.cycle <= 0 {
+		problems = append(problems, fmt.Errorf("edition's cycle is %s, not above zero", m.cycle))
+	}
+	return errors.Join(problems...)
+}
+
 // Load is when air got the data it holds from a source, and last knew it to be current. The
 // zero value is a source that never loaded. Its times are in UTC, which also drops the
 // monotonic reading: that clock stops while a host is suspended, so data would read as fresh.
@@ -68,6 +81,10 @@ func (l Load) ConfirmedAt(instant time.Time) Load {
 	}
 	return l
 }
+
+// IsAheadOf reports whether the load is dated after instant. An edition never takes effect
+// after its load, so one that isn't ahead of now is in effect.
+func (l Load) IsAheadOf(instant time.Time) bool { return l.lastCheck.After(instant) }
 
 func (l Load) FreshnessAt(instant time.Time, maximumAge MaximumAge) Freshness {
 	if !l.isLoaded() {

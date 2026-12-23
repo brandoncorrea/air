@@ -36,7 +36,7 @@ func NewSchedule(otherTimes EffectState, periods ...Period) (Schedule, error) {
 		return Schedule{}, errors.New("schedule is never in effect: " +
 			"it has no windows or recurring hours, and is not in effect at other times")
 	}
-	return Schedule{periods: periods, otherTimes: otherTimes}, nil
+	return Schedule{periods: slices.Clone(periods), otherTimes: otherTimes}, nil
 }
 
 func EffectStateAt(effectiveWindow Window, schedule Schedule, instant time.Time) EffectState {

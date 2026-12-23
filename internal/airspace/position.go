@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+
+	"bwawan.com/air/internal/geodesic"
 )
 
 // Longitude is in decimal degrees on WGS 84, positive east.
@@ -33,6 +35,10 @@ func (p Position) Latitude() Latitude { return p.latitude }
 // String is in GeoJSON's order, longitude first.
 func (p Position) String() string {
 	return fmt.Sprintf("[%v, %v]", p.longitude, p.latitude)
+}
+
+func (p Position) point() geodesic.Point {
+	return geodesic.Point{Longitude: float64(p.longitude), Latitude: float64(p.latitude)}
 }
 
 func (l Longitude) checkRange() error {

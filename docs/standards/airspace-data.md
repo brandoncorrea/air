@@ -52,6 +52,7 @@ A client plans a flight on an empty FeatureCollection.
   crosses the antimeridian (§5.2); south greater than north is rejected.
 - **GeoJSON has no circles, arcs or great-circle edges.** Densify each within a named
   maximum deviation, on the safe side: an area that limits flight may grow, never shrink.
+  `airspace.Circle` and `airspace.CurvedRing` do it.
 - **Store lateral boundaries as PostGIS `geometry` on SRID 4326, never `geography`,**
   whose great-circle edges disagree with GeoJSON's straight ones (§3.1.1).
 

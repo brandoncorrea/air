@@ -92,7 +92,7 @@ landed air-d1x.4 claude/project-thread-0p677r
 landed air-lny.1 claude/project-thread-zywet0
 landed air-lny.2 claude/project-thread-w7tbf5
 landed air-wx3.1 claude/project-thread-ezd2gi
-claim air-wx3.2
+landed air-wx3.2 claude/project-thread-llu9j4
 landed air-d1x.8 claude/project-thread-ksyg36
 
 findings air-1md.1
@@ -124,6 +124,7 @@ note air-lny.3 "The store does not check that a snapshot's airspaces name the so
 note air-1md.4 "Each minimum count must be 1 or more, so a source that is rightly empty at times cannot be registered. Is there one? (decisions/air-lny.1.md, D4)"
 note air-wx3.3 "A store that reads in batches needs a batch size its test can lower below 10 (decisions/air-lny.2.md, D1)."
 note air-wx3.3 "Add !internal/**/*.sql to .dockerignore, or the image build fails once cmd/air imports internal/postgis (air-wx3.1)."
+note air-wx3.3 "Reading the 93,031-position coastline alone took 117 ms from PostGIS, over the 100 ms a request may take (air-wx3.2)."
 note air-wx3.3 "Refuse an empty connection string: postgis.Migrate(\"\") connects to the machine's default Postgres (air-wx3.1, review)."
 note air-wx3.2 "The airspaces table has only an ID and a lateral boundary, and its migration can still be edited (decisions/air-wx3.1.md, D4)."
 note air-ja0.4 "Add a way to read a source's coverage from the store, and check it before searching (air-lny.2, review round 1)."
@@ -161,6 +162,13 @@ file "A caller's slice can change a schedule after it is built" \
   --description "NewSchedule and NewRecurringHours keep the slice passed with ..., so a loader that reuses it would change airspaces already in a snapshot (found by air-lny.1's reviewer)." \
   --acceptance "- Changing the slice after either constructor returns changes neither the schedule nor the recurring hours, each with a test seen failing first."
 landed air-d1x.9 claude/project-thread-c591ji
+
+file "make mutate mutates test support that .gremlins.yaml excludes" \
+  --id air-k4m --type bug --priority 3 --deps discovered-from:air-wx3.2 \
+  --description "mutation/changed.sh passes gremlins each changed package, and gremlins matches exclude-files against the path inside it, so test/ never matches a package whose own folder ends in test. air-wx3.2 marked five lines //nomutant to get past it (its D7)." \
+  --acceptance "- A change to a package whose folder ends in test is not mutated by make mutate, as in make mutate-all, shown by a test that fails first.
+- A changed package that isn't test support is still mutated.
+- The five directives air-wx3.2 added in snapshottest are gone, and make mutate passes."
 
 file "Subtract one lateral boundary from another" \
   --id air-d1x.10 --type task --priority 2 --deps parent-child:air-d1x,discovered-from:air-d1x.4,blocks:air-1md.9 \

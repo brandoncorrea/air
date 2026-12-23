@@ -117,6 +117,7 @@ note air-lny.5 "Retry a swap the store refuses because the edition has not taken
 note air-lny.3 "This needs the thresholds and the last load's count from the store, even when that load is stale (decisions/air-lny.1.md, D6)."
 note air-lny.3 "The store does not check that a snapshot's airspaces name the source it is swapped in under (air-lny.1)."
 note air-1md.4 "Each minimum count must be 1 or more, so a source that is rightly empty at times cannot be registered. Is there one? (decisions/air-lny.1.md, D4)"
+note air-wx3.3 "A store that reads in batches needs a batch size its test can lower below 10 (decisions/air-lny.2.md, D1)."
 note air-ja0.4 "Add a way to read a source's coverage from the store, and check it before searching (air-lny.2, review round 1)."
 note air-wx3.2 "Export a way to read a Snapshot's load, or a PostGIS store cannot judge freshness (air-lny.2, review round 1)."
 note air-wx3.2 "The PostGIS store must also refuse a load dated after now, as the memory store does (air-lny.1)."

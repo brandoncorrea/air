@@ -21,6 +21,7 @@ updates the list.
 | **floor**, **ceiling** | An airspace's lower and upper vertical limits | A minimum or maximum in general |
 | **vertical limit** | A floor or a ceiling: a value, its unit, and its reference, together | A bare number |
 | **in effect** | Inside its effective window and, when it has one, its schedule | "Active", "valid", "activated" |
+| **possibly in effect** | Inside its effective window, at a time when its source's data can't say whether it is in effect, like one left to a NOTAM or called intermittent | In effect; not in effect; stale |
 
 ## Vertical References
 

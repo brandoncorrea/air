@@ -102,6 +102,7 @@ note air-lny.5 "Bound the time a whole load takes, its boundary checks included:
 note air-lny.1 "An edition goes stale the instant the next takes effect, and the next cannot be loaded before then. Fetch it ahead and load it at that instant, or every cycle starts with 503s until the next poll (air-d1x.8, review round 1)."
 note air-lny.5 "An edition goes stale the instant the next takes effect, and the next cannot be loaded before then. Fetch it ahead and load it at that instant, or every cycle starts with 503s until the next poll (air-d1x.8, review round 1)."
 note air-lny.3 "Reject a load where two airspaces share an ID (air-d1x.7)."
+note air-1md.9 "Distinguish a TFR's areas by name and issue date when building their IDs (air-d1x.7)."
 note air-1md.9 "A ceiling zero feet above the ground is an error, so handle HEI 0 FT before building one (decisions/air-d1x.1.md, D5)."
 note air-1md.11 "air-d1x.3 rejects the 13 records with self-touching rings (its D3). The owner decides whether to repair them or leave them out."
 note air-1md.11 "Build the ID from Airspace as well as FAA_ID and geometry: the Joint Base Charleston pair differs only in Airspace (air-d1x.7)."

@@ -143,6 +143,19 @@ test('it mutates the lines changed since the base, and passes Stryker’s succes
   )
 }, spawnLimit)
 
+test('a branch behind its base mutates only its own changes', async () => {
+  await git('switch', '--quiet', '--create', 'behind')
+  write('src/own.ts', 'one\n')
+  await commit('add')
+  await git('switch', '--quiet', 'main')
+  write('src/answer.ts', 'ONE\ntwo\nthree\n')
+  await commit('edit on main alone')
+  await git('switch', '--quiet', 'behind')
+
+  expect((await run(['main'])).status).toBe(0)
+  expect(strykerArgs()).toBe('run mutation/stryker.config.json --mutate src/own.ts:1-1')
+}, spawnLimit)
+
 test.each([
   ['changed', () => write('src/answer.test.ts', 'a\nB\n')],
   ['deleted', () => rmSync(join(repo, 'src/answer.test.ts'))],

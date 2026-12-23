@@ -99,6 +99,8 @@ note air-lny.2 "The search contract suite needs a case for boxes that meet at ±
 note air-lny.3 "The minimum counts must catch an answer cut short that had neither a length nor chunks, which the fetch client can't detect: see decisions/air-lny.4.md, D3."
 note air-ja0.1 "air-1md.16's findings give the text for the gap (Q4). The owner ruled on 2026-12-23 that parks stay out of the first release, and every answer says park rules aren't covered."
 note air-lny.5 "Bound the time a whole load takes, its boundary checks included: a hostile ring within the size limits could take minutes to check (decisions/air-d1x.3.md, D6)."
+note air-lny.1 "An edition goes stale the instant the next takes effect, and the next cannot be loaded before then. Fetch it ahead and load it at that instant, or every cycle starts with 503s until the next poll (air-d1x.8, review round 1)."
+note air-lny.5 "An edition goes stale the instant the next takes effect, and the next cannot be loaded before then. Fetch it ahead and load it at that instant, or every cycle starts with 503s until the next poll (air-d1x.8, review round 1)."
 note air-1md.9 "A ceiling zero feet above the ground is an error, so handle HEI 0 FT before building one (decisions/air-d1x.1.md, D5)."
 note air-1md.11 "air-d1x.3 rejects the 13 records with self-touching rings (its D3). The owner decides whether to repair them or leave them out."
 note air-1md.4 "The findings of air-1md.1 (editions), air-1md.2 (a suggested minimum of 20 TFRs) and air-1md.3 bear on this."
